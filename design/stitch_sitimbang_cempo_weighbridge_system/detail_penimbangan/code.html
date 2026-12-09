@@ -1,0 +1,312 @@
+<!DOCTYPE html><html lang="id"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Detail Penimbangan — SiTimbang Cempo</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'deep-forest': '#14532D',
+        'brand-green': '#238B57',
+        'fresh-green': '#4CAF71',
+        'light-green': '#DCFCE7',
+        'pale-green': '#F0FDF4',
+        'pure-white': '#FFFFFF',
+        'main-background': '#F8FAFC',
+        'border-subtle': '#E2E8F0',
+        'text-primary': '#1E293B',
+        'text-secondary': '#64748B',
+        'success': '#15803D',
+        'on-success': '#FFFFFF',
+        'success-container': '#DCFCE7',
+        'on-success-container': '#14532D',
+        'warning': '#B45309',
+        'on-warning': '#FFFFFF',
+        'warning-container': '#FEF3C7',
+        'on-warning-container': '#78350F',
+        'error': '#B91C1C',
+        'on-error': '#FFFFFF',
+        'error-container': '#FEE2E2',
+        'on-error-container': '#7F1D1D',
+        'info': '#1D4ED8',
+        'on-info': '#FFFFFF',
+        'info-container': '#DBEAFE',
+        'on-info-container': '#1E3A8A',
+        'light-primary': '#14532D',
+        'light-on-primary': '#FFFFFF',
+        'light-primary-container': '#DCFCE7',
+        'light-on-primary-container': '#14532D',
+        'light-secondary': '#1B6E44',
+        'light-on-secondary': '#FFFFFF',
+        'light-secondary-container': '#F0FDF4',
+        'light-on-secondary-container': '#14532D',
+        'light-background': '#F8FAFC',
+        'light-on-background': '#1E293B',
+        'light-surface': '#FFFFFF',
+        'light-on-surface': '#1E293B',
+        'light-surface-container-low': '#F8FAFC',
+        'light-surface-container': '#F1F5F9',
+        'light-surface-container-high': '#E2E8F0',
+        'light-on-surface-variant': '#64748B',
+        'light-outline': '#CBD5E1',
+        'light-outline-variant': '#E2E8F0',
+      },
+      borderRadius: {
+        'sm': '6px',
+        'DEFAULT': '8px',
+        'md': '10px',
+        'lg': '12px',
+        'xl': '16px',
+        'full': '9999px',
+      },
+      spacing: {
+        'gutter-xs': '4px',
+        'gutter-sm': '8px',
+        'gutter-md': '16px',
+        'gutter-lg': '24px',
+        'gutter-xl': '32px',
+        'section': '24px',
+        'page-margin': '24px',
+      },
+      fontFamily: {
+        'display': ['"Inter"', 'sans-serif'],
+        'headline': ['"Inter"', 'sans-serif'],
+        'title': ['"Inter"', 'sans-serif'],
+        'body': ['"Inter"', 'sans-serif'],
+        'label': ['"Inter"', 'sans-serif'],
+        'mono': ['"Source Code Pro"', 'monospace'],
+      },
+      fontSize: {
+        'display-lg': ['36px', { lineHeight: '44px', letterSpacing: '-0.5px', fontWeight: '700' }],
+        'display-lg-mobile': ['28px', { lineHeight: '36px', letterSpacing: '-0.25px', fontWeight: '700' }],
+        'headline-lg': ['24px', { lineHeight: '32px', letterSpacing: '-0.25px', fontWeight: '700' }],
+        'headline-md': ['20px', { lineHeight: '28px', letterSpacing: '-0.15px', fontWeight: '600' }],
+        'title-md': ['16px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '600' }],
+        'body-lg': ['15px', { lineHeight: '22px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-md': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-sm': ['13px', { lineHeight: '18px', letterSpacing: '0px', fontWeight: '400' }],
+        'label-lg': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '600' }],
+        'label-md': ['13px', { lineHeight: '18px', letterSpacing: '0px', fontWeight: '500' }],
+        'label-sm': ['12px', { lineHeight: '16px', letterSpacing: '0.2px', fontWeight: '500' }],
+        'mono-lg': ['16px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '600' }],
+        'mono-md': ['13px', { lineHeight: '18px', letterSpacing: '0px', fontWeight: '500' }],
+      },
+      transitionDuration: {
+        'state-change': '120ms',
+        'surface-enter': '200ms',
+        'surface-exit': '150ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'surface-enter': '0ms',
+        'surface-exit': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'surface-enter': 'cubic-bezier(0.2, 0, 0, 1)',
+        'surface-exit': 'cubic-bezier(0.3, 0, 1, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=Source+Code+Pro:wght@500;600&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>.material-symbols-outlined, .material-symbols-rounded, .material-symbols-sharp, .material-icons { display: inline-block; width: 1em; height: 1em; line-height: 1 !important; box-sizing: content-box; overflow: hidden; white-space: nowrap; direction: ltr; vertical-align: middle; }</style>
+</head>
+<body class="bg-light-background text-light-on-surface font-body antialiased">
+  <div class="min-h-[1024px] flex flex-col lg:flex-row" data-stitch-vh="min-h-[1024px]===min-h-screen">
+    <!-- Fixed Left Sidebar (Shell Parity) -->
+    <aside class="w-full lg:w-64 shrink-0 bg-light-surface border-b lg:border-b-0 lg:border-r border-light-outline-variant flex flex-col justify-between lg:min-h-[1024px]" data-stitch-vh="lg:min-h-[1024px]===lg:min-h-screen">
+      <div>
+        <div class="p-4 border-b border-light-outline-variant flex items-center justify-between gap-2">
+          <div class="flex items-center gap-2.5 min-w-0">
+            <div class="flex items-center gap-1.5 shrink-0">
+              <div class="w-9 h-9 p-1 rounded border border-light-outline-variant bg-pure-white flex items-center justify-center shrink-0" title="Dinas Lingkungan Hidup Kota Surakarta">
+                <img src="https://lh3.googleusercontent.com/aida/ALJJyrBiFJWfZJEfJMyqmvlVkMS2W6590rgKAWB0q7ufMlC-7ZNj1_oYYTTMERVpXhO425ir6q9ndKdG4LBgTiwMpb1FmkMhHK6J18LAkELZRibcoBuSXtW49cZ82RhEEgjunvnWzfY9D0S_1W7FDxBxp9APAKU4twn3NhnOui0zUyAwr5L4fvY4d4VS7NWbIh4vVvsGQJ3aSSDuv5dHALxl5Fkv2nyRgfdQyQSuQfon9aB9zweUpyPfJbIKMQ" alt="Logo DLH Kota Surakarta" class="w-7 h-7 object-contain">
+              </div>
+              <div class="w-9 h-9 p-1 rounded border border-light-outline-variant bg-pure-white flex items-center justify-center shrink-0" title="Pemerintah Kota Surakarta">
+                <img src="https://lh3.googleusercontent.com/aida/ALJJyrDFFYQHUDz6xvwS5y__1FMzzY-KnYrIjE85n8gRrCOFYYRNOZJIZBxLYkRqpAuCuOha2Vt0bXWExXJjA-Rx9UU565WgyKobkRzzOx4FXr07hwVG0RWdZJzGRzWTjZ_LEOb1sv7FyHcO-q0rikqvSg88l39YOIa3hH0nz8r3qCANGaKe3QNv3iUYUxPz8FF7kIuaq08EywB4EzShtT4EBduaAlMOPuixFfych7Zv06S8G_KHGhKkqYxBZGE" alt="Logo Pemerintah Kota Surakarta" class="w-7 h-7 object-contain">
+              </div>
+            </div>
+            <div class="flex flex-col min-w-0">
+              <span data-design-text-token="label-lg" class="font-label text-label-lg text-deep-forest truncate">SiTimbang Cempo</span>
+              <span data-design-text-token="label-sm" class="font-label text-label-sm text-light-on-surface-variant truncate">TPA Putri Cempo</span>
+            </div>
+          </div>
+        </div>
+        <nav aria-label="Navigasi utama" class="hidden lg:flex flex-col gap-5 p-3">
+          <div class="flex flex-col gap-1">
+            <span data-design-text-token="label-sm" class="px-3 py-1 font-label text-label-sm text-light-on-surface-variant uppercase tracking-wider">Dashboard</span>
+            <a href="../dashboard/DashboardOperasional.html" class="flex items-center gap-2.5 px-3 py-2 rounded text-light-on-surface hover:bg-light-surface-container-low">
+              <span class="material-symbols-outlined text-[18px] text-light-on-surface-variant" aria-hidden="true">dashboard</span>
+              <span data-design-text-token="label-md" class="font-label text-label-md">Dashboard Overview</span>
+            </a>
+          </div>
+          <div class="flex flex-col gap-1">
+            <span data-design-text-token="label-sm" class="px-3 py-1 font-label text-label-sm text-light-on-surface-variant uppercase tracking-wider">Operasional</span>
+            <a href="../monitoring-penimbangan/MonitoringPenimbangan.html" class="flex items-center gap-2.5 px-3 py-2 rounded text-light-on-surface hover:bg-light-surface-container-low">
+              <span class="material-symbols-outlined text-[18px] text-light-on-surface-variant" aria-hidden="true">monitor_weight</span>
+              <span data-design-text-token="label-md" class="font-label text-label-md">Loket Penimbangan</span>
+            </a>
+            <a href="../transaksi-penimbangan/TransaksiPenimbangan.html" class="flex items-center gap-2.5 px-3 py-2 rounded bg-light-primary-container text-light-on-primary-container">
+              <span class="material-symbols-outlined text-[18px]" aria-hidden="true">receipt_long</span>
+              <span data-design-text-token="label-md" class="font-label text-label-md font-semibold">Data Penimbangan</span>
+            </a>
+            <a href="../riwayat-penimbangan/RiwayatPenimbangan.html" class="flex items-center gap-2.5 px-3 py-2 rounded text-light-on-surface hover:bg-light-surface-container-low">
+              <span class="material-symbols-outlined text-[18px] text-light-on-surface-variant" aria-hidden="true">history</span>
+              <span data-design-text-token="label-md" class="font-label text-label-md">Riwayat Penimbangan</span>
+            </a>
+          </div>
+          <div class="flex flex-col gap-1">
+            <span data-design-text-token="label-sm" class="px-3 py-1 font-label text-label-sm text-light-on-surface-variant uppercase tracking-wider">Manajemen Armada</span>
+            <a href="../data-kendaraan/DataKendaraan.html" class="flex items-center gap-2.5 px-3 py-2 rounded text-light-on-surface hover:bg-light-surface-container-low">
+              <span class="material-symbols-outlined text-[18px] text-light-on-surface-variant" aria-hidden="true">local_shipping</span>
+              <span data-design-text-token="label-md" class="font-label text-label-md">Data Kendaraan</span>
+            </a>
+            <a href="../kelompok-armada/KelompokArmada.html" class="flex items-center gap-2.5 px-3 py-2 rounded text-light-on-surface hover:bg-light-surface-container-low">
+              <span class="material-symbols-outlined text-[18px] text-light-on-surface-variant" aria-hidden="true">groups</span>
+              <span data-design-text-token="label-md" class="font-label text-label-md">Kelompok Armada</span>
+            </a>
+          </div>
+          <div class="flex flex-col gap-1">
+            <span data-design-text-token="label-sm" class="px-3 py-1 font-label text-label-sm text-light-on-surface-variant uppercase tracking-wider">Pengaturan</span>
+            <a href="../pengaturan-akun/PengaturanAkun.html" class="flex items-center gap-2.5 px-3 py-2 rounded text-light-on-surface hover:bg-light-surface-container-low">
+              <span class="material-symbols-outlined text-[18px] text-light-on-surface-variant" aria-hidden="true">manage_accounts</span>
+              <span data-design-text-token="label-md" class="font-label text-label-md">Pengaturan Akun</span>
+            </a>
+          </div>
+        </nav>
+      </div>
+    </aside>
+
+    <!-- Main Column -->
+    <div class="flex-1 flex flex-col min-w-0">
+      <!-- Contextual Detail Header -->
+      <header class="sticky top-0 z-20 bg-light-surface border-b border-light-outline-variant px-6 py-3 flex flex-wrap items-center justify-between gap-4">
+        <div class="flex items-center gap-3">
+          <a href="../transaksi-penimbangan/TransaksiPenimbangan.html" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded border border-light-outline-variant bg-light-surface text-light-on-surface hover:bg-light-surface-container-low">
+            <span class="material-symbols-outlined text-[18px]" aria-hidden="true">arrow_back</span>
+            <span data-design-text-token="label-md" class="font-label text-label-md">Kembali ke Data Penimbangan</span>
+          </a>
+          <span data-design-text-token="mono-md" class="font-mono text-mono-md text-light-on-surface-variant">TKT-20261130-0038</span>
+        </div>
+
+        <div class="flex items-center gap-3">
+          <div class="hidden md:flex items-center gap-1.5 px-3 py-1.5 rounded bg-light-surface-container-low border border-light-outline-variant">
+            <span class="material-symbols-outlined text-[16px] text-brand-green" aria-hidden="true">schedule</span>
+            <span data-design-text-token="mono-md" class="font-mono text-mono-md text-light-on-surface tabular-nums">30 Nov 2026 · 14:22:08 WIB</span>
+          </div>
+          <a href="../login/Login.html" aria-label="Keluar dari sistem" title="Keluar" class="inline-flex items-center gap-1.5 px-3 py-2 rounded border border-light-outline-variant bg-light-surface text-error hover:bg-error-container">
+            <span class="material-symbols-outlined text-[18px]" aria-hidden="true">logout</span>
+            <span data-design-text-token="label-md" class="hidden sm:inline font-label text-label-md">Keluar</span>
+          </a>
+        </div>
+      </header>
+
+      <!-- Printable Digital Weighbridge Receipt -->
+      <main class="flex-1 p-6 flex justify-center">
+        <article class="w-full max-w-3xl bg-light-surface border border-light-outline-variant rounded-xl overflow-hidden flex flex-col">
+          <!-- Official Institutional Ticket Header -->
+          <header class="p-6 border-b border-light-outline-variant bg-pale-green flex flex-wrap items-center justify-between gap-4">
+            <div class="flex items-center gap-3">
+              <div class="h-12 px-1.5 py-1 rounded border border-light-outline-variant bg-pure-white flex items-center justify-center">
+                <img src="https://lh3.googleusercontent.com/aida/ALJJyrBiFJWfZJEfJMyqmvlVkMS2W6590rgKAWB0q7ufMlC-7ZNj1_oYYTTMERVpXhO425ir6q9ndKdG4LBgTiwMpb1FmkMhHK6J18LAkELZRibcoBuSXtW49cZ82RhEEgjunvnWzfY9D0S_1W7FDxBxp9APAKU4twn3NhnOui0zUyAwr5L4fvY4d4VS7NWbIh4vVvsGQJ3aSSDuv5dHALxl5Fkv2nyRgfdQyQSuQfon9aB9zweUpyPfJbIKMQ" alt="Logo DLH Kota Surakarta" class="h-10 w-auto object-contain">
+              </div>
+              <div class="h-12 px-1.5 py-1 rounded border border-light-outline-variant bg-pure-white flex items-center justify-center">
+                <img src="https://lh3.googleusercontent.com/aida/ALJJyrDFFYQHUDz6xvwS5y__1FMzzY-KnYrIjE85n8gRrCOFYYRNOZJIZBxLYkRqpAuCuOha2Vt0bXWExXJjA-Rx9UU565WgyKobkRzzOx4FXr07hwVG0RWdZJzGRzWTjZ_LEOb1sv7FyHcO-q0rikqvSg88l39YOIa3hH0nz8r3qCANGaKe3QNv3iUYUxPz8FF7kIuaq08EywB4EzShtT4EBduaAlMOPuixFfych7Zv06S8G_KHGhKkqYxBZGE" alt="Logo Pemerintah Kota Surakarta" class="h-10 w-auto object-contain">
+              </div>
+              <div>
+                <h1 data-design-text-token="headline-md" class="font-headline text-headline-md text-deep-forest">DETAIL PENIMBANGAN</h1>
+                <p data-design-text-token="body-sm" class="font-body text-body-sm text-light-on-surface-variant">UPTD TPA Putri Cempo · Dinas Lingkungan Hidup Kota Surakarta</p>
+              </div>
+            </div>
+            <div class="flex flex-col items-end gap-1">
+              <span class="px-3 py-1 rounded-full bg-success-container text-on-success-container font-label text-label-sm">Transaksi Tersimpan</span>
+              <span data-design-text-token="mono-lg" class="font-mono text-mono-lg text-deep-forest font-bold tabular-nums">TKT-20261130-0038</span>
+            </div>
+          </header>
+
+          <!-- Prominent Net Weight Callout -->
+          <section class="p-6 border-b border-light-outline-variant bg-light-surface flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+            <div class="flex flex-col gap-1">
+              <span data-design-text-token="label-md" class="font-label text-label-md text-light-on-surface-variant uppercase tracking-wider">Berat Netto Sampah (Nilai Utama Timbangan)</span>
+              <p data-design-text-token="display-lg" class="font-display text-display-lg-mobile sm:text-display-lg text-deep-forest font-mono tabular-nums">4.280 kg</p>
+              <span data-design-text-token="body-sm" class="font-body text-body-sm text-light-on-surface-variant">Diterima langsung sebagai berat bersih dari perangkat timbangan (tidak dikurangi tara ulang).</span>
+            </div>
+            <div class="bg-light-surface-container-low border border-light-outline-variant rounded-lg p-4 flex flex-col gap-1.5 min-w-[210px]">
+              <div class="flex justify-between gap-4">
+                <span class="font-body text-body-sm text-light-on-surface-variant">Berat Bruto (Opsional)</span>
+                <span class="font-mono text-mono-md text-light-on-surface tabular-nums">10.480 kg</span>
+              </div>
+              <div class="flex justify-between gap-4">
+                <span class="font-body text-body-sm text-light-on-surface-variant">Berat Tara Perangkat</span>
+                <span class="font-mono text-mono-md text-light-on-surface tabular-nums">6.200 kg</span>
+              </div>
+              <div class="flex justify-between gap-4 pt-1 border-t border-light-outline-variant">
+                <span class="font-body text-body-sm text-light-on-surface-variant">Referensi Kosong</span>
+                <span class="font-mono text-mono-md text-light-on-surface-variant tabular-nums">6.200 kg</span>
+              </div>
+            </div>
+          </section>
+
+          <!-- Vehicle & Origin Metadata Grid -->
+          <section class="p-6 grid grid-cols-1 sm:grid-cols-2 gap-6 border-b border-light-outline-variant">
+            <div class="flex flex-col gap-3">
+              <h2 data-design-text-token="label-lg" class="font-label text-label-lg text-deep-forest border-b border-light-outline-variant pb-1.5">Identitas Armada &amp; Asal Sampah</h2>
+              <div class="grid grid-cols-2 gap-y-2.5 text-body-sm">
+                <span class="text-light-on-surface-variant">Nomor Polisi</span>
+                <span class="font-mono font-semibold text-light-on-surface">AD 8421 XA</span>
+                <span class="text-light-on-surface-variant">Jenis Kendaraan</span>
+                <span class="text-light-on-surface">Armroll Truck</span>
+                <span class="text-light-on-surface-variant">Kelompok Armada</span>
+                <span class="text-light-on-surface">Sie Kebersihan</span>
+                <span class="text-light-on-surface-variant">Nama Sopir</span>
+                <span class="text-light-on-surface">Slamet Riyadi</span>
+                <span class="text-light-on-surface-variant">Kecamatan Asal</span>
+                <span class="text-light-on-surface">Banjarsari</span>
+                <span class="text-light-on-surface-variant">Kelurahan Asal</span>
+                <span class="text-light-on-surface">Manahan</span>
+              </div>
+            </div>
+
+            <div class="flex flex-col gap-3">
+              <h2 data-design-text-token="label-lg" class="font-label text-label-lg text-deep-forest border-b border-light-outline-variant pb-1.5">Waktu &amp; Sumber Pencatatan</h2>
+              <div class="grid grid-cols-2 gap-y-2.5 text-body-sm">
+                <span class="text-light-on-surface-variant">Tanggal Timbang</span>
+                <span class="font-mono text-light-on-surface tabular-nums">30 Nov 2026</span>
+                <span class="text-light-on-surface-variant">Waktu Perangkat</span>
+                <span class="font-mono text-light-on-surface tabular-nums">14:18:42 WIB</span>
+                <span class="text-light-on-surface-variant">Waktu Server</span>
+                <span class="font-mono text-light-on-surface tabular-nums">14:18:43 WIB</span>
+                <span class="text-light-on-surface-variant">Perangkat Timbang</span>
+                <span class="text-light-on-surface">Jembatan Timbang Utama 01</span>
+                <span class="text-light-on-surface-variant">Sumber Transaksi</span>
+                <span class="text-light-on-surface font-medium">Perangkat Timbangan</span>
+                <span class="text-light-on-surface-variant">Operator</span>
+                <span class="text-light-on-surface">Budi Santoso</span>
+              </div>
+            </div>
+          </section>
+
+          <!-- Receipt Footer -->
+          <footer class="p-6 bg-light-surface-container-low flex flex-wrap items-center justify-between gap-4">
+            <span data-design-text-token="body-sm" class="font-body text-body-sm text-light-on-surface-variant">
+              Dicetak dari SiTimbang Cempo · Data Ilustrasi Prototipe
+            </span>
+            <span data-design-text-token="mono-md" class="font-mono text-mono-md text-light-on-surface-variant">
+              ID Audit: AUD-20261130-0038
+            </span>
+          </footer>
+        </article>
+      </main>
+    </div>
+  </div>
+
+
+</body></html>

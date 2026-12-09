@@ -1,0 +1,442 @@
+<!DOCTYPE html><html lang="id"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Kelompok Armada — SiTimbang Cempo</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'deep-forest': '#14532D',
+        'brand-green': '#238B57',
+        'fresh-green': '#4CAF71',
+        'light-green': '#DCFCE7',
+        'pale-green': '#F0FDF4',
+        'pure-white': '#FFFFFF',
+        'main-background': '#F8FAFC',
+        'border-subtle': '#E2E8F0',
+        'text-primary': '#1E293B',
+        'text-secondary': '#64748B',
+        'success': '#15803D',
+        'on-success': '#FFFFFF',
+        'success-container': '#DCFCE7',
+        'on-success-container': '#14532D',
+        'warning': '#B45309',
+        'on-warning': '#FFFFFF',
+        'warning-container': '#FEF3C7',
+        'on-warning-container': '#78350F',
+        'error': '#B91C1C',
+        'on-error': '#FFFFFF',
+        'error-container': '#FEE2E2',
+        'on-error-container': '#7F1D1D',
+        'info': '#1D4ED8',
+        'on-info': '#FFFFFF',
+        'info-container': '#DBEAFE',
+        'on-info-container': '#1E3A8A',
+        'light-primary': '#14532D',
+        'light-on-primary': '#FFFFFF',
+        'light-primary-container': '#DCFCE7',
+        'light-on-primary-container': '#14532D',
+        'light-secondary': '#1B6E44',
+        'light-on-secondary': '#FFFFFF',
+        'light-secondary-container': '#F0FDF4',
+        'light-on-secondary-container': '#14532D',
+        'light-background': '#F8FAFC',
+        'light-on-background': '#1E293B',
+        'light-surface': '#FFFFFF',
+        'light-on-surface': '#1E293B',
+        'light-surface-container-low': '#F8FAFC',
+        'light-surface-container': '#F1F5F9',
+        'light-surface-container-high': '#E2E8F0',
+        'light-on-surface-variant': '#64748B',
+        'light-outline': '#CBD5E1',
+        'light-outline-variant': '#E2E8F0',
+      },
+      borderRadius: {
+        'sm': '6px',
+        'DEFAULT': '8px',
+        'md': '10px',
+        'lg': '12px',
+        'xl': '16px',
+        'full': '9999px',
+      },
+      spacing: {
+        'gutter-xs': '4px',
+        'gutter-sm': '8px',
+        'gutter-md': '16px',
+        'gutter-lg': '24px',
+        'gutter-xl': '32px',
+        'section': '24px',
+        'page-margin': '24px',
+      },
+      fontFamily: {
+        'display': ['"Inter"', 'sans-serif'],
+        'headline': ['"Inter"', 'sans-serif'],
+        'title': ['"Inter"', 'sans-serif'],
+        'body': ['"Inter"', 'sans-serif'],
+        'label': ['"Inter"', 'sans-serif'],
+        'mono': ['"Source Code Pro"', 'monospace'],
+      },
+      fontSize: {
+        'display-lg': ['36px', { lineHeight: '44px', letterSpacing: '-0.5px', fontWeight: '700' }],
+        'display-lg-mobile': ['28px', { lineHeight: '36px', letterSpacing: '-0.25px', fontWeight: '700' }],
+        'headline-lg': ['24px', { lineHeight: '32px', letterSpacing: '-0.25px', fontWeight: '700' }],
+        'headline-md': ['20px', { lineHeight: '28px', letterSpacing: '-0.15px', fontWeight: '600' }],
+        'title-md': ['16px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '600' }],
+        'body-lg': ['15px', { lineHeight: '22px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-md': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-sm': ['13px', { lineHeight: '18px', letterSpacing: '0px', fontWeight: '400' }],
+        'label-lg': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '600' }],
+        'label-md': ['13px', { lineHeight: '18px', letterSpacing: '0px', fontWeight: '500' }],
+        'label-sm': ['12px', { lineHeight: '16px', letterSpacing: '0.2px', fontWeight: '500' }],
+        'mono-lg': ['16px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '600' }],
+        'mono-md': ['13px', { lineHeight: '18px', letterSpacing: '0px', fontWeight: '500' }],
+      },
+      transitionDuration: {
+        'state-change': '120ms',
+        'surface-enter': '200ms',
+        'surface-exit': '150ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'surface-enter': '0ms',
+        'surface-exit': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'surface-enter': 'cubic-bezier(0.2, 0, 0, 1)',
+        'surface-exit': 'cubic-bezier(0.3, 0, 1, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=Source+Code+Pro:wght@500;600&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>.material-symbols-outlined, .material-symbols-rounded, .material-symbols-sharp, .material-icons { display: inline-block; width: 1em; height: 1em; line-height: 1 !important; box-sizing: content-box; overflow: hidden; white-space: nowrap; direction: ltr; vertical-align: middle; }</style>
+</head>
+<body class="bg-light-background text-light-on-surface font-body antialiased">
+  <div class="min-h-[1024px] flex flex-col lg:flex-row" data-stitch-vh="min-h-[1024px]===min-h-screen">
+    <!-- Fixed Left Sidebar (Unified Shell) -->
+    <aside class="w-full lg:w-64 shrink-0 bg-light-surface border-b lg:border-b-0 lg:border-r border-light-outline-variant flex flex-col justify-between lg:min-h-[1024px]" data-stitch-vh="lg:min-h-[1024px]===lg:min-h-screen">
+      <div>
+        <div class="p-4 border-b border-light-outline-variant flex items-center justify-between gap-2">
+          <div class="flex items-center gap-2.5 min-w-0">
+            <div class="flex items-center gap-1.5 shrink-0">
+              <div class="w-9 h-9 p-1 rounded border border-light-outline-variant bg-pure-white flex items-center justify-center shrink-0" title="Dinas Lingkungan Hidup Kota Surakarta">
+                <img src="https://lh3.googleusercontent.com/aida/ALJJyrBiFJWfZJEfJMyqmvlVkMS2W6590rgKAWB0q7ufMlC-7ZNj1_oYYTTMERVpXhO425ir6q9ndKdG4LBgTiwMpb1FmkMhHK6J18LAkELZRibcoBuSXtW49cZ82RhEEgjunvnWzfY9D0S_1W7FDxBxp9APAKU4twn3NhnOui0zUyAwr5L4fvY4d4VS7NWbIh4vVvsGQJ3aSSDuv5dHALxl5Fkv2nyRgfdQyQSuQfon9aB9zweUpyPfJbIKMQ" alt="Logo DLH Kota Surakarta" class="w-7 h-7 object-contain">
+              </div>
+              <div class="w-9 h-9 p-1 rounded border border-light-outline-variant bg-pure-white flex items-center justify-center shrink-0" title="Pemerintah Kota Surakarta">
+                <img src="https://lh3.googleusercontent.com/aida/ALJJyrDFFYQHUDz6xvwS5y__1FMzzY-KnYrIjE85n8gRrCOFYYRNOZJIZBxLYkRqpAuCuOha2Vt0bXWExXJjA-Rx9UU565WgyKobkRzzOx4FXr07hwVG0RWdZJzGRzWTjZ_LEOb1sv7FyHcO-q0rikqvSg88l39YOIa3hH0nz8r3qCANGaKe3QNv3iUYUxPz8FF7kIuaq08EywB4EzShtT4EBduaAlMOPuixFfych7Zv06S8G_KHGhKkqYxBZGE" alt="Logo Pemerintah Kota Surakarta" class="w-7 h-7 object-contain">
+              </div>
+            </div>
+            <div class="flex flex-col min-w-0">
+              <span data-design-text-token="label-lg" class="font-label text-label-lg text-deep-forest truncate">SiTimbang Cempo</span>
+              <span data-design-text-token="label-sm" class="font-label text-label-sm text-light-on-surface-variant truncate">TPA Putri Cempo</span>
+            </div>
+          </div>
+          <button id="sidebarToggleBtn" type="button" aria-label="Buka atau tutup menu navigasi" class="lg:hidden inline-flex items-center justify-center w-9 h-9 rounded border border-light-outline-variant text-light-on-surface-variant">
+            <span class="material-symbols-outlined text-[20px]" aria-hidden="true">menu</span>
+          </button>
+        </div>
+
+        <nav id="sidebarNav" aria-label="Navigasi utama" class="hidden lg:flex flex-col gap-5 p-3">
+          <div class="flex flex-col gap-1">
+            <span data-design-text-token="label-sm" class="px-3 py-1 font-label text-label-sm text-light-on-surface-variant uppercase tracking-wider">Dashboard</span>
+            <a href="../dashboard/DashboardOperasional.html" class="flex items-center gap-2.5 px-3 py-2 rounded text-light-on-surface hover:bg-light-surface-container-low">
+              <span class="material-symbols-outlined text-[18px] text-light-on-surface-variant" aria-hidden="true">dashboard</span>
+              <span data-design-text-token="label-md" class="font-label text-label-md">Dashboard Overview</span>
+            </a>
+          </div>
+          <div class="flex flex-col gap-1">
+            <span data-design-text-token="label-sm" class="px-3 py-1 font-label text-label-sm text-light-on-surface-variant uppercase tracking-wider">Operasional</span>
+            <a href="../monitoring-penimbangan/MonitoringPenimbangan.html" class="flex items-center gap-2.5 px-3 py-2 rounded text-light-on-surface hover:bg-light-surface-container-low">
+              <span class="material-symbols-outlined text-[18px] text-light-on-surface-variant" aria-hidden="true">monitor_weight</span>
+              <span data-design-text-token="label-md" class="font-label text-label-md">Loket Penimbangan</span>
+            </a>
+            <a href="../transaksi-penimbangan/TransaksiPenimbangan.html" class="flex items-center gap-2.5 px-3 py-2 rounded text-light-on-surface hover:bg-light-surface-container-low">
+              <span class="material-symbols-outlined text-[18px] text-light-on-surface-variant" aria-hidden="true">receipt_long</span>
+              <span data-design-text-token="label-md" class="font-label text-label-md">Data Penimbangan</span>
+            </a>
+            <a href="../riwayat-penimbangan/RiwayatPenimbangan.html" class="flex items-center gap-2.5 px-3 py-2 rounded text-light-on-surface hover:bg-light-surface-container-low">
+              <span class="material-symbols-outlined text-[18px] text-light-on-surface-variant" aria-hidden="true">history</span>
+              <span data-design-text-token="label-md" class="font-label text-label-md">Riwayat Penimbangan</span>
+            </a>
+          </div>
+          <div class="flex flex-col gap-1">
+            <span data-design-text-token="label-sm" class="px-3 py-1 font-label text-label-sm text-light-on-surface-variant uppercase tracking-wider">Manajemen Armada</span>
+            <a href="../data-kendaraan/DataKendaraan.html" class="flex items-center gap-2.5 px-3 py-2 rounded text-light-on-surface hover:bg-light-surface-container-low">
+              <span class="material-symbols-outlined text-[18px] text-light-on-surface-variant" aria-hidden="true">local_shipping</span>
+              <span data-design-text-token="label-md" class="font-label text-label-md">Data Kendaraan</span>
+            </a>
+            <a href="../kelompok-armada/KelompokArmada.html" class="flex items-center gap-2.5 px-3 py-2 rounded bg-light-primary-container text-light-on-primary-container">
+              <span class="material-symbols-outlined text-[18px]" aria-hidden="true">groups</span>
+              <span data-design-text-token="label-md" class="font-label text-label-md font-semibold">Kelompok Armada</span>
+            </a>
+          </div>
+          <div class="flex flex-col gap-1">
+            <span data-design-text-token="label-sm" class="px-3 py-1 font-label text-label-sm text-light-on-surface-variant uppercase tracking-wider">Pengaturan</span>
+            <a href="../pengaturan-akun/PengaturanAkun.html" class="flex items-center gap-2.5 px-3 py-2 rounded text-light-on-surface hover:bg-light-surface-container-low">
+              <span class="material-symbols-outlined text-[18px] text-light-on-surface-variant" aria-hidden="true">manage_accounts</span>
+              <span data-design-text-token="label-md" class="font-label text-label-md">Pengaturan Akun</span>
+            </a>
+          </div>
+        </nav>
+      </div>
+    </aside>
+
+    <!-- Main Column -->
+    <div class="flex-1 flex flex-col min-w-0">
+      <header class="sticky top-0 z-20 bg-light-surface border-b border-light-outline-variant px-6 py-3 flex flex-wrap items-center justify-between gap-4">
+        <div class="flex items-center gap-2 text-light-on-surface-variant">
+          <span data-design-text-token="label-md" class="font-label text-label-md">Manajemen Armada</span>
+          <span class="material-symbols-outlined text-[16px]" aria-hidden="true">chevron_right</span>
+          <span data-design-text-token="label-md" class="font-label text-label-md text-light-on-surface font-semibold">Kelompok Armada</span>
+        </div>
+        <div class="flex items-center gap-3">
+          <div class="hidden md:flex items-center gap-1.5 px-3 py-1.5 rounded bg-light-surface-container-low border border-light-outline-variant">
+            <span class="material-symbols-outlined text-[16px] text-brand-green" aria-hidden="true">schedule</span>
+            <span data-design-text-token="mono-md" class="font-mono text-mono-md text-light-on-surface tabular-nums">30 Nov 2026 · 14:22:08 WIB</span>
+          </div>
+          <a href="../login/Login.html" aria-label="Keluar dari sistem" title="Keluar" class="inline-flex items-center gap-1.5 px-3 py-2 rounded border border-light-outline-variant bg-light-surface text-error hover:bg-error-container">
+            <span class="material-symbols-outlined text-[18px]" aria-hidden="true">logout</span>
+            <span data-design-text-token="label-md" class="hidden sm:inline font-label text-label-md">Keluar</span>
+          </a>
+        </div>
+      </header>
+
+      <main class="flex-1 p-6 flex flex-col gap-5">
+        <div class="flex flex-col md:flex-row md:items-center justify-between gap-4">
+          <div class="flex flex-col gap-1">
+            <div class="flex flex-wrap items-center gap-2.5">
+              <h1 data-design-text-token="headline-lg" class="font-headline text-headline-lg text-light-on-surface">Kelompok Armada</h1>
+              <span class="px-2.5 py-0.5 rounded-full bg-pale-green border border-light-green text-deep-forest font-label text-label-sm">Master Organisasi</span>
+            </div>
+            <p data-design-text-token="body-md" class="font-body text-body-md text-light-on-surface-variant">
+              Pengelompokan unit operasional pengangkut sampah di lingkungan Pemerintah Kota Surakarta.
+            </p>
+          </div>
+          <button id="openGroupModalBtn" type="button" class="inline-flex items-center gap-1.5 px-4 py-2 rounded bg-light-primary text-light-on-primary hover:bg-light-secondary self-start md:self-auto">
+            <span class="material-symbols-outlined text-[18px]" aria-hidden="true">add</span>
+            <span data-design-text-token="label-lg" class="font-label text-label-lg">Tambah Kelompok</span>
+          </button>
+        </div>
+
+        <!-- Summary KPI Strip -->
+        <section aria-label="Ringkasan Kelompok Armada" class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+          <article class="bg-light-surface border border-light-outline-variant rounded-lg p-4 flex items-center justify-between gap-3">
+            <div>
+              <span class="font-label text-label-sm text-light-on-surface-variant">Total Kelompok Armada</span>
+              <p class="font-headline text-headline-md text-light-on-surface tabular-nums">6 Kelompok</p>
+            </div>
+            <span class="w-10 h-10 rounded-lg bg-light-primary-container text-light-on-primary-container inline-flex items-center justify-center">
+              <span class="material-symbols-outlined text-[20px]" aria-hidden="true">groups</span>
+            </span>
+          </article>
+          <article class="bg-light-surface border border-light-outline-variant rounded-lg p-4 flex items-center justify-between gap-3">
+            <div>
+              <span class="font-label text-label-sm text-light-on-surface-variant">Total Unit Tergabung</span>
+              <p class="font-headline text-headline-md text-deep-forest tabular-nums">94 Unit</p>
+            </div>
+            <span class="w-10 h-10 rounded-lg bg-light-primary-container text-light-on-primary-container inline-flex items-center justify-center">
+              <span class="material-symbols-outlined text-[20px]" aria-hidden="true">local_shipping</span>
+            </span>
+          </article>
+          <article class="bg-light-surface border border-light-outline-variant rounded-lg p-4 flex items-center justify-between gap-3">
+            <div>
+              <span class="font-label text-label-sm text-light-on-surface-variant">Total Tonase Bulan Ini</span>
+              <p class="font-headline text-headline-md text-light-on-surface tabular-nums">1.428,5 ton</p>
+            </div>
+            <span class="w-10 h-10 rounded-lg bg-success-container text-on-success-container inline-flex items-center justify-center">
+              <span class="material-symbols-outlined text-[20px]" aria-hidden="true">scale</span>
+            </span>
+          </article>
+        </section>
+
+        <!-- Fleet Groups Grid -->
+        <section aria-label="Daftar Kelompok Armada" class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4 items-stretch">
+          <article class="h-full bg-light-surface border border-light-outline-variant rounded-lg p-5 flex flex-col justify-between gap-4">
+            <div class="flex flex-col gap-2">
+              <div class="flex items-start justify-between gap-2">
+                <div>
+                  <span class="font-mono text-mono-md text-light-on-surface-variant">KLP-01</span>
+                  <h2 class="font-headline text-title-md text-light-on-surface">Sie Kebersihan</h2>
+                </div>
+                <span class="px-2.5 py-0.5 rounded-full bg-success-container text-on-success-container font-label text-label-sm">Aktif</span>
+              </div>
+              <p class="font-body text-body-sm text-light-on-surface-variant">Penanganan TPS utama dan kontainer armroll lintas kecamatan.</p>
+            </div>
+            <div class="grid grid-cols-2 gap-3 pt-3 border-t border-light-outline-variant text-body-sm">
+              <div><span class="text-light-on-surface-variant block">Jumlah Armada</span><span class="font-mono font-semibold text-light-on-surface tabular-nums">24 Unit</span></div>
+              <div><span class="text-light-on-surface-variant block">Tonase Bulan Ini</span><span class="font-mono font-semibold text-deep-forest tabular-nums">412,8 ton</span></div>
+            </div>
+            <div class="flex items-center justify-between pt-2">
+              <a href="../data-kendaraan/DataKendaraan.html" class="font-label text-label-sm text-light-primary hover:underline">Lihat Kendaraan</a>
+              <button type="button" class="px-3 py-1.5 rounded border border-light-outline-variant bg-light-surface text-light-on-surface hover:bg-light-surface-container-low font-label text-label-sm">Ubah</button>
+            </div>
+          </article>
+
+          <article class="h-full bg-light-surface border border-light-outline-variant rounded-lg p-5 flex flex-col justify-between gap-4">
+            <div class="flex flex-col gap-2">
+              <div class="flex items-start justify-between gap-2">
+                <div>
+                  <span class="font-mono text-mono-md text-light-on-surface-variant">KLP-02</span>
+                  <h2 class="font-headline text-title-md text-light-on-surface">Armada Kelurahan</h2>
+                </div>
+                <span class="px-2.5 py-0.5 rounded-full bg-success-container text-on-success-container font-label text-label-sm">Aktif</span>
+              </div>
+              <p class="font-body text-body-sm text-light-on-surface-variant">Pengangkutan sampah permukiman dari 54 kelurahan di Surakarta.</p>
+            </div>
+            <div class="grid grid-cols-2 gap-3 pt-3 border-t border-light-outline-variant text-body-sm">
+              <div><span class="text-light-on-surface-variant block">Jumlah Armada</span><span class="font-mono font-semibold text-light-on-surface tabular-nums">28 Unit</span></div>
+              <div><span class="text-light-on-surface-variant block">Tonase Bulan Ini</span><span class="font-mono font-semibold text-deep-forest tabular-nums">354,2 ton</span></div>
+            </div>
+            <div class="flex items-center justify-between pt-2">
+              <a href="../data-kendaraan/DataKendaraan.html" class="font-label text-label-sm text-light-primary hover:underline">Lihat Kendaraan</a>
+              <button type="button" class="px-3 py-1.5 rounded border border-light-outline-variant bg-light-surface text-light-on-surface hover:bg-light-surface-container-low font-label text-label-sm">Ubah</button>
+            </div>
+          </article>
+
+          <article class="h-full bg-light-surface border border-light-outline-variant rounded-lg p-5 flex flex-col justify-between gap-4">
+            <div class="flex flex-col gap-2">
+              <div class="flex items-start justify-between gap-2">
+                <div>
+                  <span class="font-mono text-mono-md text-light-on-surface-variant">KLP-03</span>
+                  <h2 class="font-headline text-title-md text-light-on-surface">Sie Angkutan</h2>
+                </div>
+                <span class="px-2.5 py-0.5 rounded-full bg-success-container text-on-success-container font-label text-label-sm">Aktif</span>
+              </div>
+              <p class="font-body text-body-sm text-light-on-surface-variant">Armada compactor dan truk besar untuk jalur protokol kota.</p>
+            </div>
+            <div class="grid grid-cols-2 gap-3 pt-3 border-t border-light-outline-variant text-body-sm">
+              <div><span class="text-light-on-surface-variant block">Jumlah Armada</span><span class="font-mono font-semibold text-light-on-surface tabular-nums">16 Unit</span></div>
+              <div><span class="text-light-on-surface-variant block">Tonase Bulan Ini</span><span class="font-mono font-semibold text-deep-forest tabular-nums">289,6 ton</span></div>
+            </div>
+            <div class="flex items-center justify-between pt-2">
+              <a href="../data-kendaraan/DataKendaraan.html" class="font-label text-label-sm text-light-primary hover:underline">Lihat Kendaraan</a>
+              <button type="button" class="px-3 py-1.5 rounded border border-light-outline-variant bg-light-surface text-light-on-surface hover:bg-light-surface-container-low font-label text-label-sm">Ubah</button>
+            </div>
+          </article>
+
+          <article class="h-full bg-light-surface border border-light-outline-variant rounded-lg p-5 flex flex-col justify-between gap-4">
+            <div class="flex flex-col gap-2">
+              <div class="flex items-start justify-between gap-2">
+                <div>
+                  <span class="font-mono text-mono-md text-light-on-surface-variant">KLP-04</span>
+                  <h2 class="font-headline text-title-md text-light-on-surface">Sie Taman</h2>
+                </div>
+                <span class="px-2.5 py-0.5 rounded-full bg-success-container text-on-success-container font-label text-label-sm">Aktif</span>
+              </div>
+              <p class="font-body text-body-sm text-light-on-surface-variant">Pengangkutan sampah daun, ranting, dan pemeliharaan RTH kota.</p>
+            </div>
+            <div class="grid grid-cols-2 gap-3 pt-3 border-t border-light-outline-variant text-body-sm">
+              <div><span class="text-light-on-surface-variant block">Jumlah Armada</span><span class="font-mono font-semibold text-light-on-surface tabular-nums">10 Unit</span></div>
+              <div><span class="text-light-on-surface-variant block">Tonase Bulan Ini</span><span class="font-mono font-semibold text-deep-forest tabular-nums">118,4 ton</span></div>
+            </div>
+            <div class="flex items-center justify-between pt-2">
+              <a href="../data-kendaraan/DataKendaraan.html" class="font-label text-label-sm text-light-primary hover:underline">Lihat Kendaraan</a>
+              <button type="button" class="px-3 py-1.5 rounded border border-light-outline-variant bg-light-surface text-light-on-surface hover:bg-light-surface-container-low font-label text-label-sm">Ubah</button>
+            </div>
+          </article>
+
+          <article class="h-full bg-light-surface border border-light-outline-variant rounded-lg p-5 flex flex-col justify-between gap-4">
+            <div class="flex flex-col gap-2">
+              <div class="flex items-start justify-between gap-2">
+                <div>
+                  <span class="font-mono text-mono-md text-light-on-surface-variant">KLP-05</span>
+                  <h2 class="font-headline text-title-md text-light-on-surface">Dinas Perdagangan</h2>
+                </div>
+                <span class="px-2.5 py-0.5 rounded-full bg-success-container text-on-success-container font-label text-label-sm">Aktif</span>
+              </div>
+              <p class="font-body text-body-sm text-light-on-surface-variant">Armada pengangkut sampah organik dan pasar tradisional Surakarta.</p>
+            </div>
+            <div class="grid grid-cols-2 gap-3 pt-3 border-t border-light-outline-variant text-body-sm">
+              <div><span class="text-light-on-surface-variant block">Jumlah Armada</span><span class="font-mono font-semibold text-light-on-surface tabular-nums">9 Unit</span></div>
+              <div><span class="text-light-on-surface-variant block">Tonase Bulan Ini</span><span class="font-mono font-semibold text-deep-forest tabular-nums">168,3 ton</span></div>
+            </div>
+            <div class="flex items-center justify-between pt-2">
+              <a href="../data-kendaraan/DataKendaraan.html" class="font-label text-label-sm text-light-primary hover:underline">Lihat Kendaraan</a>
+              <button type="button" class="px-3 py-1.5 rounded border border-light-outline-variant bg-light-surface text-light-on-surface hover:bg-light-surface-container-low font-label text-label-sm">Ubah</button>
+            </div>
+          </article>
+
+          <article class="h-full bg-light-surface border border-light-outline-variant rounded-lg p-5 flex flex-col justify-between gap-4">
+            <div class="flex flex-col gap-2">
+              <div class="flex items-start justify-between gap-2">
+                <div>
+                  <span class="font-mono text-mono-md text-light-on-surface-variant">KLP-06</span>
+                  <h2 class="font-headline text-title-md text-light-on-surface">Armada Umum</h2>
+                </div>
+                <span class="px-2.5 py-0.5 rounded-full bg-success-container text-on-success-container font-label text-label-sm">Aktif</span>
+              </div>
+              <p class="font-body text-body-sm text-light-on-surface-variant">Kendaraan swasta atau instansi mitra yang terdaftar resmi.</p>
+            </div>
+            <div class="grid grid-cols-2 gap-3 pt-3 border-t border-light-outline-variant text-body-sm">
+              <div><span class="text-light-on-surface-variant block">Jumlah Armada</span><span class="font-mono font-semibold text-light-on-surface tabular-nums">7 Unit</span></div>
+              <div><span class="text-light-on-surface-variant block">Tonase Bulan Ini</span><span class="font-mono font-semibold text-deep-forest tabular-nums">85,2 ton</span></div>
+            </div>
+            <div class="flex items-center justify-between pt-2">
+              <a href="../data-kendaraan/DataKendaraan.html" class="font-label text-label-sm text-light-primary hover:underline">Lihat Kendaraan</a>
+              <button type="button" class="px-3 py-1.5 rounded border border-light-outline-variant bg-light-surface text-light-on-surface hover:bg-light-surface-container-low font-label text-label-sm">Ubah</button>
+            </div>
+          </article>
+        </section>
+      </main>
+    </div>
+  </div>
+
+  <!-- Modal Tambah Kelompok Armada -->
+  <div id="groupModal" class="hidden fixed inset-0 z-50 bg-text-primary/50 flex items-center justify-center p-4">
+    <div class="bg-light-surface border border-light-outline-variant rounded-xl w-full max-w-md p-6 flex flex-col gap-5">
+      <div class="flex items-center justify-between border-b border-light-outline-variant pb-3">
+        <h2 data-design-text-token="headline-md" class="font-headline text-headline-md text-light-on-surface">Tambah Kelompok Armada</h2>
+        <button id="closeGroupModalBtn" type="button" aria-label="Tutup dialog" class="p-1 rounded text-light-on-surface-variant hover:bg-light-surface-container-low">
+          <span class="material-symbols-outlined text-[20px]" aria-hidden="true">close</span>
+        </button>
+      </div>
+      <form class="flex flex-col gap-4">
+        <label class="flex flex-col gap-1">
+          <span class="font-label text-label-md text-light-on-surface">Kode Kelompok <span class="text-error">*</span></span>
+          <input type="text" placeholder="Contoh: KLP-07" required class="px-3 py-2 rounded border border-light-outline-variant font-mono text-mono-md uppercase">
+        </label>
+        <label class="flex flex-col gap-1">
+          <span class="font-label text-label-md text-light-on-surface">Nama Kelompok Armada <span class="text-error">*</span></span>
+          <input type="text" placeholder="Contoh: Satgas Kebersihan Pasar" required class="px-3 py-2 rounded border border-light-outline-variant font-body text-body-md">
+        </label>
+        <label class="flex flex-col gap-1">
+          <span class="font-label text-label-md text-light-on-surface">Keterangan Wilayah / Tugas</span>
+          <textarea rows="2" placeholder="Deskripsi singkat cakupan layanan armada" class="px-3 py-2 rounded border border-light-outline-variant font-body text-body-md"></textarea>
+        </label>
+        <div class="flex justify-end gap-2 pt-2">
+          <button id="cancelGroupModalBtn" type="button" class="px-4 py-2 rounded border border-light-outline-variant bg-light-surface font-label text-label-lg text-light-on-surface">Batal</button>
+          <button type="submit" class="px-4 py-2 rounded bg-light-primary text-light-on-primary font-label text-label-lg">Simpan Kelompok</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <script>
+    const sidebarToggleBtn = document.getElementById('sidebarToggleBtn');
+    const sidebarNav = document.getElementById('sidebarNav');
+    if (sidebarToggleBtn && sidebarNav) {
+      sidebarToggleBtn.addEventListener('click', () => {
+        sidebarNav.classList.toggle('hidden');
+        sidebarNav.classList.toggle('flex');
+      });
+    }
+
+    const modal = document.getElementById('groupModal');
+    const openBtn = document.getElementById('openGroupModalBtn');
+    const closeBtn = document.getElementById('closeGroupModalBtn');
+    const cancelBtn = document.getElementById('cancelGroupModalBtn');
+    if (modal && openBtn) openBtn.addEventListener('click', () => modal.classList.remove('hidden'));
+    if (modal && closeBtn) closeBtn.addEventListener('click', () => modal.classList.add('hidden'));
+    if (modal && cancelBtn) cancelBtn.addEventListener('click', () => modal.classList.add('hidden'));
+  </script>
+
+
+</body></html>
