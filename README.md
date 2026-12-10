@@ -1,137 +1,86 @@
-# Sitimbang Cempo
+# SiTimbang Cempo
 
-Aplikasi web berbasis [Next.js](https://nextjs.org) 16 dengan App Router, React 19, TypeScript, dan Tailwind CSS 4. Dilengkapi autentikasi, database PostgreSQL melalui Drizzle ORM, dan fitur export Excel.
+Sistem Informasi Penimbangan Sampah **UPTD TPA Putri Cempo** — Dinas Lingkungan Hidup Kota Surakarta.
+Mencatat **berat netto** tiap ritase kendaraan pengangkut sampah, mengelola master armada, dan menyajikan dashboard + laporan.
 
-## Tech Stack
+**Stack:** Next.js 16 (App Router) · React 19 · TypeScript · Tailwind CSS 4 · PostgreSQL (Neon) + Drizzle ORM · Zod · jose + bcryptjs · ExcelJS · Vitest · Playwright.
 
-- **Framework:** Next.js 16.5.1 (App Router, Turbopack)
-- **UI:** React 19.3.1, React DOM 19.3.1
-- **Styling:** Tailwind CSS 4.3.3
-- **Bahasa:** TypeScript 5
-- **Database:** PostgreSQL (`pg`) + [Drizzle ORM](https://orm.drizzle.team) / [Drizzle Kit](https://github.com/drizzle-team/drizzle-orm)
-- **Autentikasi & Keamanan:** `bcryptjs` (hashing password), `jose` (JWT/JWA)
-- **Validasi:** [Zod](https://zod.dev)
-- **Export Excel:** [ExcelJS](https://github.com/exceljs/exceljs)
-- **Lainnya:** `dotenv` (environment variables)
+## Fitur (9 halaman)
 
-## Struktur Folder
+| Halaman | Rute |
+|---|---|
+| Login | `/login` |
+| Dashboard Operasional (agregat nyata, periode Hari/7 Hari/Bulan) | `/dashboard` |
+| Loket Penimbangan (cari plat → baca timbangan → simpan tiket; input manual) | `/loket` |
+| Data Penimbangan (filter, tambah manual, Export Excel/PDF, Form Harian) | `/data-penimbangan` |
+| Detail Penimbangan (cetak tiket, koreksi netto + jejak audit) | `/data-penimbangan/[id]` |
+| Riwayat Penimbangan (arsip lintas tanggal) | `/riwayat` |
+| Data Kendaraan (CRUD master 316 armada) | `/kendaraan` |
+| Kelompok Armada | `/kelompok-armada` |
+| Pengaturan Akun (profil + ganti kata sandi) | `/pengaturan-akun` |
 
-```
-sitimbang_cempo/
-├── src/
-│   └── app/
-│       ├── layout.tsx
-│       ├── page.tsx
-│       └── globals.css
-├── public/
-│   ├── next.svg
-│   ├── vercel.svg
-│   ├── globe.svg
-│   ├── window.svg
-│   └── file.svg
-├── .gitignore
-├── .env.local (contoh, tidak di-commit)
-├── eslint.config.mjs
-├── next.config.ts
-├── package.json
-├── package-lock.json
-├── tsconfig.json
-├── next-env.d.ts
-└── README.md
-```
+Aturan inti: **netto = angka dari timbangan apa adanya** (berat kosong hanya referensi, tidak dikurangkan); nomor tiket `TKT-YYYYMMDD-NNNN` dan ID audit `AUD-YYYYMMDD-NNNN` dibuat **atomik** per hari (WIB); transaksi **tidak pernah dihapus** — hanya dikoreksi dengan jejak audit.
 
-## Getting Started
+## Setup
 
-### Prasyarat
-
-- [Node.js](https://nodejs.org/) (disarankan v20 ke atas)
-- [PostgreSQL](https://www.postgresql.org/) database
-- [npm](https://www.npmjs.com/) / [yarn] / [pnpm] / [bun]
-
-### Instalasi
-
-1. Clone repository ini:
-
-```bash
-git clone https://github.com/ardianx0/sitimbang_cempo.git
-cd sitimbang_cempo
-```
-
-2. Install dependencies:
+Prasyarat: Node.js ≥ 20, akun [Neon](https://neon.tech) (atau PostgreSQL 14+ biasa).
 
 ```bash
 npm install
-# atau
-yarn install
-# atau
-pnpm install
-# atau
-bun install
+cp .env.example .env.local          # isi DATABASE_URL, DATABASE_URL_UNPOOLED, AUTH_SECRET, SEED_ADMIN_*
+npm run db:migrate                  # terapkan migrasi (pakai DATABASE_URL_UNPOOLED)
+npm run db:seed                     # 6 kelompok, 5 kecamatan, jenis kendaraan, 316 armada, perangkat, admin
+npm run dev                         # http://localhost:3000
 ```
 
-3. Salin file environment:
+Masuk dengan `SEED_ADMIN_USERNAME` / `SEED_ADMIN_PASSWORD`. Seed **idempoten** (aman diulang; tidak menimpa data/sandi yang sudah diubah).
+Verifikasi seed: 316 armada (18 bertanda *perlu verifikasi* — dibiarkan apa adanya), 6 kelompok, 5 kecamatan.
 
-```bash
-cp .env.example .env.local
-# atau buat .env.local secara manual
+> Data contoh opsional untuk demo: `npm run db:seed:demo` (±5.000 transaksi 46 hari, ditandai `[DEMO]`); hapus dengan `npm run db:seed:demo -- --hapus`.
+
+## Perintah
+
+| Perintah | Fungsi |
+|---|---|
+| `npm run dev` / `build` / `start` | Pengembangan / build produksi / jalankan build |
+| `npm run lint` · `npm run typecheck` | ESLint · `tsc --noEmit` |
+| `npm run db:generate` · `db:migrate` · `db:studio` | Drizzle Kit |
+| `npm run db:seed` · `db:seed:demo` | Seed master · data contoh |
+| `npm test` | Vitest (unit + integrasi DB; butuh `TEST_DATABASE_URL`, kalau kosong tes DB dilewati) |
+| `npm run test:e2e` | Playwright (butuh `npm run build` dan `TEST_DATABASE_URL`; login `admin.tes` / `Sandi-Tes-123` dibuat oleh setup tes) |
+
+Tes DB memakai database terpisah — **jangan** arahkan `TEST_DATABASE_URL` ke database produksi (tes mengosongkan tabel transaksi). Di Neon, buat *branch* khusus tes.
+
+## Struktur
+
+```
+design/      Desain Stitch (acuan visual, 9 layar)      seed/      armada_seed.json
+src/app/     Halaman ((auth)/login, (app)/*) + Route Handler /api/*
+src/components/   AppShell, DataTable, FilterBar, Modal, Pagination, StatCard, StatusBadge, …
+src/server/  db (schema, migrasi) · services (logika bisnis, TANPA import next/*) · scale (ScaleAdapter) · validators (Zod)
+src/lib/     format id-ID/WIB, konstanta, klien API, sesi (cookie), pembungkus route handler
+src/proxy.ts Proteksi halaman/API (Next 16: "middleware" → "proxy")
+tests/       Vitest + e2e Playwright          scripts/   seed, seed-demo
 ```
 
-4. Isi variabel environment di `.env.local`:
+## API (ringkas)
 
-```env
-DATABASE_URL="postgresql://user:password@localhost:5432/sitimbang_cempo"
-NEXTAUTH_SECRET="ganti-dengan-secret-yang-acak"
-NEXTAUTH_URL="http://localhost:3000"
-```
+Semua respons error berbentuk `{ "error": { "code", "message", "details?" } }`. Mutasi dilindungi cek `Origin` (CSRF) + cookie sesi `HttpOnly`/`SameSite=Lax`.
+`/api/auth/{login,logout,me}` · `/api/akun` (+`/password`) · `/api/master` · `/api/armada` (+`/cari`, `/export`, `/[id]`) · `/api/kelompok` (+`/[id]`) ·
+`/api/timbangan/{status,baca}` · `/api/transaksi` (+`/[id]`, `/[id]/koreksi`, `/export`, `/tiket-berikut`) · `/api/dashboard` (+`/export`) · `/api/laporan/form-harian?tanggal=`.
+Tidak ada endpoint `DELETE` untuk transaksi.
 
-> Catatan: File `.env.*` **tidak di-commit** (sudah diatur di `.gitignore`).
+## Timbangan
 
-5. Jalankan database migration (sesuai setup Drizzle yang Anda gunakan), contoh:
+`SCALE_MODE=simulated` (default): bacaan netto **stabil** per (armada, tanggal, ritase) dan ditandatangani server (token) sehingga klien tidak dapat memalsukan angka “dari timbangan”; UI menandai **Simulasi Data Aktif**.
+`SCALE_MODE=disabled`: tombol baca dinonaktifkan, hanya input manual (alasan wajib). Protokol perangkat asli belum ditentukan — cukup implementasikan interface `ScaleAdapter` di `src/server/scale`.
 
-```bash
-npx drizzle-kit push
-# atau
-npx drizzle-kit migrate
-```
+## Rencana Desktop (belum diimplementasikan)
 
-6. Jalankan development server:
+- **Tauri + sidecar Node**: aplikasi ringan; `next start` (mode standalone) dijalankan sebagai sidecar, UI di webview. Adapter timbangan serial/TCP ditulis di sisi Rust/Node lalu menyuntikkan `ScaleAdapter`. Cocok bila ukuran/rasa native penting.
+- **Electron (bundel Next)**: Node sudah ada di proses utama, port serial (`serialport`) langsung dipakai; paling sedikit perubahan, tetapi bundel lebih besar.
+- Kedua opsi sudah dimungkinkan: logika di `server/services` tidak bergantung Next, UI memanggil `/api/*` lewat `NEXT_PUBLIC_API_BASE_URL`, font di-host sendiri (siap offline). Bila origin UI ≠ origin API, tambahkan `ALLOWED_ORIGINS` dan CORS.
 
-```bash
-npm run dev
-# atau
-yarn dev
-# atau
-pnpm dev
-# atau
-bun dev
-```
+## Catatan Next.js 16
 
-Buka [http://localhost:3000](http://localhost:3000) dengan browser Anda.
-
-## Available Scripts
-
-| Perintah | Keterangan |
-|----------|------------|
-| `npm run dev` | Menjalankan server development dengan Turbopack |
-| `npm run build` | Build aplikasi untuk production |
-| `npm run start` | Menjalankan server production setelah build |
-| `npm run lint` | Menjalankan ESLint |
-
-## Deployment
-
-Cara termudah untuk deploy adalah menggunakan [Vercel](https://vercel.com) dari pembuat Next.js.
-
-[![Deploy with Vercel](https://vercel.com/button)](https://vercel.com/new/clone?repository-url=https://github.com/ardianx0/sitimbang_cempo)
-
-Baca dokumentasi [Next.js deployment](https://nextjs.org/docs/app/building-your-application/deploying) untuk detailnya.
-
-## Learn More
-
-- [Next.js Documentation](https://nextjs.org/docs)
-- [Learn Next.js](https://nextjs.org/learn)
-- [Drizzle ORM Documentation](https://orm.drizzle.team)
-- [Tailwind CSS Documentation](https://tailwindcss.com)
-
-## Lisensi
-
-Private project.
+`middleware` kini `proxy`; `params` route bersifat `Promise`. Lihat `node_modules/next/dist/docs/` dan `AGENTS.md`.

@@ -2,8 +2,12 @@
 @config "../../tailwind.config.ts";
 
 @layer base {
+  :root {
+    --font-inter: "Inter Variable", "Inter";
+    --font-source-code-pro: "Source Code Pro";
+  }
   html {
-    font-family: var(--font-inter), "Inter", sans-serif;
+    font-family: var(--font-inter), sans-serif;
   }
   body {
     background-color: #f8fafc;
