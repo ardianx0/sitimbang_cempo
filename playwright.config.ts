@@ -17,7 +17,6 @@ export default defineConfig({
     env: {
       DATABASE_URL: process.env.TEST_DATABASE_URL ?? process.env.DATABASE_URL ?? "",
       AUTH_SECRET: process.env.AUTH_SECRET ?? "tes-secret-tes-secret-tes-secret-123456",
-      SCALE_MODE: "simulated",
     },
   },
 });

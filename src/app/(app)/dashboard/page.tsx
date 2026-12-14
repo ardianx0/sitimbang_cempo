@@ -1,5 +1,7 @@
 "use client";
+import Link from "next/link";
 import { useState, type ReactNode } from "react";
+import { useTimbangan } from "@/components/TimbanganProvider";
 import { Alert } from "@/components/Alert";
 import { buttonClass } from "@/components/Button";
 import { EmptyState } from "@/components/EmptyState";
@@ -68,6 +70,7 @@ function BatangVertikal({ data, labelFn, tinggi = 160, nilaiFn }: { data: { kg: 
 const ikonAktivitas = { TIMBANG: ["scale", "bg-pale-green text-deep-forest"], MANUAL: ["edit_note", "bg-info-container text-on-info-container"], KOREKSI: ["history_edu", "bg-warning-container text-on-warning-container"] } as const;
 
 export default function DashboardPage() {
+  const tb = useTimbangan();
   const [periode, setPeriode] = useState<Periode>("hari");
   const { data: d, error, loading, reload } = useApi<DashboardData>(`/api/dashboard?periode=${periode}`);
   const p = PERIODE.find((x) => x.v === periode)!;
@@ -128,19 +131,20 @@ export default function DashboardPage() {
       </div>
 
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-4">
-        <Panel judul="Status Perangkat Timbangan">
+        <Panel judul="Status Perangkat Timbangan" deskripsi="Koneksi RS232 di komputer ini">
           {k && (
             <div className="flex flex-col gap-3">
               <div className="flex items-center justify-between gap-2">
                 <div>
                   <p className="font-label text-label-lg text-light-on-surface">{k.perangkat.nama}</p>
-                  <p className="font-body text-body-sm text-light-on-surface-variant">{k.perangkat.kode}{k.perangkat.protokol ? ` · ${k.perangkat.protokol}` : ""}</p>
+                  <p className="font-body text-body-sm text-light-on-surface-variant">{k.perangkat.kode} · {k.perangkat.protokol}</p>
                 </div>
-                <StatusBadge nada={k.perangkat.status === "TERHUBUNG" ? "success" : k.perangkat.status === "TERPUTUS" ? "error" : "warning"} titikStatus>
-                  {k.perangkat.status === "TERHUBUNG" ? "Terhubung" : k.perangkat.status === "TERPUTUS" ? "Terputus" : "Menunggu Konfigurasi"}
+                <StatusBadge nada={tb.status === "terhubung" ? "success" : tb.status === "galat" ? "error" : "warning"} titikStatus>
+                  {tb.status === "terhubung" ? "Terhubung" : tb.status === "menghubungkan" ? "Menghubungkan…" : tb.status === "galat" ? "Galat" : tb.status === "tidak_didukung" ? "Browser tidak didukung" : "Belum terhubung"}
                 </StatusBadge>
               </div>
-              {k.perangkat.simulasi && <Alert nada="info">Simulasi Data Aktif — bacaan berat dihasilkan oleh simulator, bukan perangkat fisik.</Alert>}
+              {tb.pengaturan.mode === "simulasi" && <Alert nada="info">Mode simulasi — bacaan berat berasal dari simulator, bukan perangkat fisik.</Alert>}
+              {tb.status !== "terhubung" && <Link href="/pengaturan-akun#timbangan" className="inline-flex items-center gap-1 font-label text-label-md text-light-primary hover:underline">Cek koneksi timbangan <Icon name="arrow_forward" className="text-[16px]" /></Link>}
             </div>
           )}
         </Panel>

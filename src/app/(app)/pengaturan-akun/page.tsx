@@ -5,6 +5,7 @@ import { Button } from "@/components/Button";
 import { Field, Input } from "@/components/Field";
 import { PageHeader } from "@/components/PageHeader";
 import { ApiError, apiFetch } from "@/lib/api";
+import { PanelTimbangan } from "@/components/PanelTimbangan";
 import { useApi } from "@/lib/use-api";
 
 type Akun = { username: string; nama: string; email: string | null; telepon: string | null; unitKerja: string | null; role: string };
@@ -65,6 +66,7 @@ export default function PengaturanPage() {
           <div><Button icon="lock_reset" loading={ss} disabled={!s.sandiLama || !s.sandiBaru} onClick={gantiSandi}>Ubah Kata Sandi</Button></div>
         </section>
       </div>
+      <PanelTimbangan />
     </>
   );
 }

@@ -24,27 +24,29 @@ const intOpsional = z
   });
 
 /** Netto: bilangan bulat > 0 dan ≤ batas wajar. Menerima angka atau string "4.280". */
-export const nettoSchema = z
+export const beratSchema = (label = "Berat netto") =>
+  z
   .union([z.number(), z.string()])
   .transform((v, ctx) => {
     const n = typeof v === "number" ? v : Number(String(v).trim().replace(/\./g, "").replace(",", "."));
     if (!Number.isFinite(n) || !Number.isInteger(n)) {
-      ctx.addIssue({ code: "custom", message: "Berat netto harus berupa bilangan bulat (kg)" });
+      ctx.addIssue({ code: "custom", message: `${label} harus berupa bilangan bulat (kg)` });
       return z.NEVER;
     }
     if (n <= 0) {
-      ctx.addIssue({ code: "custom", message: "Berat netto harus lebih dari 0 kg" });
+      ctx.addIssue({ code: "custom", message: `${label} harus lebih dari 0 kg` });
       return z.NEVER;
     }
     if (n > BERAT_NETTO_MAX_KG) {
       ctx.addIssue({
         code: "custom",
-        message: `Berat netto melebihi batas wajar (${BERAT_NETTO_MAX_KG.toLocaleString("id-ID")} kg)`,
+        message: `${label} melebihi batas wajar (${BERAT_NETTO_MAX_KG.toLocaleString("id-ID")} kg)`,
       });
       return z.NEVER;
     }
     return n;
   });
+export const nettoSchema = beratSchema();
 
 export const loginSchema = z.object({
   username: z.string().trim().min(1, "Nama pengguna wajib diisi").max(100),
@@ -102,25 +104,26 @@ export const kelompokSchema = z.object({
   aktif: z.boolean().optional().default(true),
 });
 
-export const bacaTimbanganSchema = z.object({ armadaId: z.uuid("Armada tidak valid") });
+export const KETERANGAN_MANUAL_DEFAULT = "Perangkat bermasalah";
 
+/**
+ * Simpan transaksi. `beratKotorKg` = angka MENTAH dari timbangan (bruto) atau yang dibaca operator dari indikator.
+ * Netto dihitung server: bruto − berat kosong (data kendaraan). Bila kendaraan belum punya berat kosong,
+ * operator mengisi `beratKosongKg` (dan boleh menyimpannya ke data kendaraan lewat `simpanBeratKosong`).
+ */
 export const transaksiBuatSchema = z
   .object({
     armadaId: z.uuid("Armada tidak valid"),
     sumber: z.enum(["TIMBANGAN", "MANUAL"]),
-    beratNettoKg: nettoSchema.optional(),
-    alasanManual: z.string().trim().max(300).optional().nullable(),
-    bacaanToken: z.string().optional(),
+    beratKotorKg: beratSchema("Berat kotor"),
+    keterangan: z.string().trim().max(300).optional().nullable(),
+    beratKosongKg: beratSchema("Berat kosong").optional(),
+    simpanBeratKosong: z.boolean().optional().default(true),
     konfirmasiPeringatan: z.boolean().optional().default(false),
   })
   .superRefine((d, ctx) => {
-    if (d.sumber === "MANUAL") {
-      if (d.beratNettoKg === undefined) ctx.addIssue({ code: "custom", path: ["beratNettoKg"], message: "Berat netto wajib diisi" });
-      if (!d.alasanManual || d.alasanManual.length < 3)
-        ctx.addIssue({ code: "custom", path: ["alasanManual"], message: "Alasan pencatatan manual wajib diisi" });
-    } else if (!d.bacaanToken) {
-      ctx.addIssue({ code: "custom", path: ["bacaanToken"], message: "Bacaan timbangan belum diterima" });
-    }
+    if (d.sumber === "MANUAL" && (!d.keterangan || d.keterangan.length < 3))
+      ctx.addIssue({ code: "custom", path: ["keterangan"], message: "Keterangan input manual wajib diisi" });
   });
 
 export const koreksiSchema = z.object({

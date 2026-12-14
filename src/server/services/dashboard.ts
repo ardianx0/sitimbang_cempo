@@ -2,7 +2,7 @@ import { desc, sql } from "drizzle-orm";
 import { db } from "@/server/db/client";
 import { armada, koreksiTransaksi, transaksiTimbang } from "@/server/db/schema";
 import { akhirBulan, awalBulan, geserBulan, geserHari, hariIniWIB } from "@/lib/format";
-import { statusPerangkat } from "./transaksi";
+import { infoPerangkat } from "./transaksi";
 
 export type Periode = "hari" | "7hari" | "bulan";
 
@@ -46,7 +46,7 @@ export async function getDashboard(periode: Periode = "hari", hari = hariIniWIB(
     agregat(rLalu.pembDari, rLalu.pembSampai),
     db.select({ n: sql<number>`count(*)::int` }).from(armada),
     db.execute(sql`select count(*)::int as n from kelompok_armada`),
-    statusPerangkat(),
+    infoPerangkat(),
   ]);
 
   // Tren 7 hari terakhir (berakhir di "hari"), hari tanpa data = 0

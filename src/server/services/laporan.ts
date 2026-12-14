@@ -47,12 +47,12 @@ export async function bukaWorkbookTransaksi(rows: TrxExport, namaJudul: string, 
   const wb = new ExcelJS.Workbook();
   wb.creator = "SiTimbang Cempo";
   const ws = wb.addWorksheet("Penimbangan");
-  const kolom = ["No.", "No. Tiket", "Tanggal", "Waktu Perangkat (WIB)", "No. Polisi", "Sopir", "Kelompok Armada", "Kecamatan", "Kelurahan/Rute", "Berat Netto (kg)", "Sumber", "Status", "Catatan Audit", "Operator", "ID Audit"];
+  const kolom = ["No.", "No. Tiket", "Tanggal", "Waktu Perangkat (WIB)", "No. Polisi", "Sopir", "Kelompok Armada", "Kecamatan", "Kelurahan/Rute", "Berat Kotor (kg)", "Berat Kosong (kg)", "Berat Netto (kg)", "Sumber", "Status", "Catatan Audit", "Operator", "ID Audit"];
   judul(ws, namaJudul, `UPTD TPA Putri Cempo · DLH Kota Surakarta · ${keterangan}`, kolom.length);
   const h = ws.getRow(4);
   kolom.forEach((k, i) => (h.getCell(i + 1).value = k));
   headerRow(h);
-  const lebar = [6, 20, 12, 22, 14, 18, 20, 16, 20, 16, 12, 18, 14, 20, 20];
+  const lebar = [6, 20, 12, 22, 14, 18, 20, 16, 20, 16, 16, 16, 12, 18, 14, 20, 20];
   lebar.forEach((w, i) => (ws.getColumn(i + 1).width = w));
   rows.forEach((t, i) => {
     const r = ws.addRow([
@@ -65,6 +65,8 @@ export async function bukaWorkbookTransaksi(rows: TrxExport, namaJudul: string, 
       t.kelompokNama ?? "—",
       t.kecamatanNama ?? "—",
       t.kelurahanAsal ?? "—",
+      t.beratBrutoKg ?? "—",
+      t.beratKosongRefKg ?? "—",
       t.beratNettoKg,
       SUMBER_LABEL[t.sumber],
       t.status === "TERSIMPAN" ? "Tersimpan" : "Menunggu Validasi",
@@ -72,12 +74,12 @@ export async function bukaWorkbookTransaksi(rows: TrxExport, namaJudul: string, 
       t.operatorNama,
       t.auditId,
     ]);
-    r.getCell(10).numFmt = "#,##0";
+    for (const c of [10, 11, 12]) r.getCell(c).numFmt = "#,##0";
     r.eachCell((c) => (c.border = garis));
   });
-  const total = ws.addRow(["", "", "", "", "", "", "", "", "JUMLAH", rows.reduce((s, t) => s + t.beratNettoKg, 0)]);
+  const total = ws.addRow(["", "", "", "", "", "", "", "", "JUMLAH", "", "", rows.reduce((s, t) => s + t.beratNettoKg, 0)]);
   total.font = { bold: true };
-  total.getCell(10).numFmt = "#,##0";
+  total.getCell(12).numFmt = "#,##0";
   total.eachCell((c) => {
     c.fill = { type: "pattern", pattern: "solid", fgColor: { argb: HIJAU_MUDA } };
     c.border = garis;

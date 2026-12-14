@@ -12,8 +12,9 @@ import { Pagination } from "@/components/Pagination";
 import { MiniStat } from "@/components/StatCard";
 import { kolomTransaksi, type TrxList } from "@/components/TransaksiTable";
 import { ApiError, apiFetch, qs, urlUnduh } from "@/lib/api";
-import { formatAngka, formatTanggalStr, formatTon, hariIniWIB } from "@/lib/format";
+import { formatAngka, formatBerat, formatTanggalStr, formatTon, hariIniWIB } from "@/lib/format";
 import { useApi, useDebounced, type Master } from "@/lib/use-api";
+import { useTimbangan } from "@/components/TimbanganProvider";
 import type { ArmadaDetail } from "@/server/services/armada";
 
 export default function DataPenimbanganPage() {
@@ -77,17 +78,20 @@ export default function DataPenimbanganPage() {
 }
 
 function ModalManual({ buka, onTutup, onSimpan }: { buka: boolean; onTutup: () => void; onSimpan: () => void }) {
+  const { pengaturan } = useTimbangan();
   const [plat, setPlat] = useState("");
   const [cari, setCari] = useState<ArmadaDetail[] | null>(null);
   const [pilih, setPilih] = useState<ArmadaDetail | null>(null);
-  const [netto, setNetto] = useState("");
-  const [alasan, setAlasan] = useState("");
+  const [kotor, setKotor] = useState("");
+  const [tara, setTara] = useState("");
+  const [ket, setKet] = useState("");
   const [galat, setGalat] = useState<string | null>(null);
   const [fg, setFg] = useState<Record<string, string>>({});
   const [peringatan, setPeringatan] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
 
-  const tutup = () => { setPlat(""); setCari(null); setPilih(null); setNetto(""); setAlasan(""); setGalat(null); setFg({}); setPeringatan(null); onTutup(); };
+  const tutup = () => { setPlat(""); setCari(null); setPilih(null); setKotor(""); setTara(""); setKet(""); setGalat(null); setFg({}); setPeringatan(null); onTutup(); };
+  const butuhTara = !!pilih && !pilih.beratKosongKg;
 
   async function cariPlat(e: FormEvent) {
     e.preventDefault(); setGalat(null); setPilih(null);
@@ -104,11 +108,12 @@ function ModalManual({ buka, onTutup, onSimpan }: { buka: boolean; onTutup: () =
     if (!pilih) return;
     setLoading(true); setGalat(null); setFg({});
     try {
-      await apiFetch("/api/transaksi", { method: "POST", json: { armadaId: pilih.id, sumber: "MANUAL", beratNettoKg: netto, alasanManual: alasan, konfirmasiPeringatan: konfirmasi } });
+      await apiFetch("/api/transaksi", { method: "POST", json: { armadaId: pilih.id, sumber: "MANUAL", beratKotorKg: kotor, keterangan: ket || pengaturan.keteranganManual, ...(butuhTara ? { beratKosongKg: tara } : {}), konfirmasiPeringatan: konfirmasi } });
       tutup(); onSimpan();
     } catch (err) {
       if (err instanceof ApiError) {
         if (err.code === "NETTO_TIDAK_WAJAR") setPeringatan(err.message);
+        else if (err.code === "TARA_KOSONG") { setGalat(err.message); setFg({ beratKosongKg: "Wajib diisi" }); }
         else { setGalat(err.message); setFg(err.details?.fields ?? (err.details?.field ? { [err.details.field]: err.message } : {})); }
       } else setGalat("Gagal menyimpan.");
     } finally { setLoading(false); }
@@ -116,7 +121,7 @@ function ModalManual({ buka, onTutup, onSimpan }: { buka: boolean; onTutup: () =
 
   return (
     <>
-      <Modal buka={buka} onTutup={tutup} judul="Tambah Transaksi Manual" deskripsi="Untuk keadaan timbangan bermasalah. Alasan wajib diisi dan tercatat pada jejak audit.">
+      <Modal buka={buka} onTutup={tutup} judul="Tambah Transaksi Manual" deskripsi="Untuk keadaan timbangan bermasalah. Isi berat KOTOR dari indikator; netto dihitung otomatis (kotor − berat kosong).">
         <div className="flex flex-col gap-4">
           <form onSubmit={cariPlat} className="flex gap-2 items-end">
             <div className="flex-1"><Field label="Nomor Polisi / Rute / Sopir" htmlFor="mp"><Input id="mp" value={plat} onChange={(e) => setPlat(e.target.value.toUpperCase())} placeholder="AD 8421 XA" /></Field></div>
@@ -129,13 +134,14 @@ function ModalManual({ buka, onTutup, onSimpan }: { buka: boolean; onTutup: () =
               {cari.map((c) => <option key={c.id} value={c.id}>{[c.noPol ?? "Tanpa plat", c.kelompokNama, c.kelurahanAsal ?? c.namaRute, c.sopir].filter(Boolean).join(" · ")}</option>)}
             </Select>
           )}
-          {pilih && <Alert nada="success"><b className="font-mono">{pilih.noPol ?? "Tanpa plat"}</b> · {pilih.kelompokNama} · {pilih.kelurahanAsal ?? pilih.namaRute ?? "—"}</Alert>}
-          <Field label="Berat Netto (kg)" wajib htmlFor="mn" galat={fg.beratNettoKg}><Input id="mn" inputMode="numeric" value={netto} onChange={(e) => setNetto(e.target.value.replace(/[^\d.]/g, ""))} className="font-mono text-mono-md" /></Field>
-          <Field label="Alasan Input Manual" wajib htmlFor="ma" galat={fg.alasanManual}><Textarea id="ma" rows={2} value={alasan} onChange={(e) => setAlasan(e.target.value)} /></Field>
+          {pilih && <Alert nada="success"><b className="font-mono">{pilih.noPol ?? "Tanpa plat"}</b> · {pilih.kelompokNama} · {pilih.kelurahanAsal ?? pilih.namaRute ?? "—"} · berat kosong {pilih.beratKosongKg ? formatBerat(pilih.beratKosongKg) : "belum terdata"}</Alert>}
+          <Field label="Berat Kotor (kg)" wajib htmlFor="mn" galat={fg.beratKotorKg}><Input id="mn" inputMode="numeric" value={kotor} onChange={(e) => setKotor(e.target.value.replace(/[^\d]/g, ""))} className="font-mono text-mono-md" /></Field>
+          {butuhTara && <Field label="Berat Kosong (kg)" wajib htmlFor="mt" galat={fg.beratKosongKg} bantuan="Belum terdata — akan disimpan ke data kendaraan."><Input id="mt" inputMode="numeric" value={tara} onChange={(e) => setTara(e.target.value.replace(/[^\d]/g, ""))} className="font-mono text-mono-md" /></Field>}
+          <Field label="Keterangan" wajib htmlFor="ma" galat={fg.keterangan}><Textarea id="ma" rows={2} value={ket} placeholder={pengaturan.keteranganManual} onChange={(e) => setKet(e.target.value)} /></Field>
           {galat && <Alert nada="error">{galat}</Alert>}
           <div className="flex justify-end gap-2.5">
             <Button variant="secondary" onClick={tutup}>Batal</Button>
-            <Button icon="save" loading={loading} disabled={!pilih || !netto || alasan.trim().length < 3} onClick={() => simpan(false)}>Simpan</Button>
+            <Button icon="save" loading={loading} disabled={!pilih || !kotor || (butuhTara && !tara)} onClick={() => simpan(false)}>Simpan</Button>
           </div>
         </div>
       </Modal>

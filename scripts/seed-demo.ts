@@ -11,7 +11,15 @@ import { drizzle } from "drizzle-orm/node-postgres";
 import { and, eq, inArray, like, notInArray, sql } from "drizzle-orm";
 import * as schema from "../src/server/db/schema";
 import { formatAuditId, formatNoTiket, geserHari, hariIniWIB } from "../src/lib/format";
-import { hashSeed } from "../src/server/scale";
+
+function hashSeed(seed: string): number {
+  let h = 0x811c9dc5;
+  for (let i = 0; i < seed.length; i++) {
+    h ^= seed.charCodeAt(i);
+    h = Math.imul(h, 0x01000193);
+  }
+  return h >>> 0;
+}
 
 const DEMO = "[DEMO] Simulasi";
 const url = process.env.DATABASE_URL_UNPOOLED ?? process.env.DATABASE_URL!;
@@ -64,7 +72,7 @@ async function buat() {
           ts: waktu.getTime(),
           row: {
             noTiket: "", auditId: "", tanggal: tgl, ritaseKe: r, armadaId: x.a.id, noPol: x.a.noPol, sopir: x.a.sopir, kelompokNama: x.k, kecamatanNama: x.kec,
-            kelurahanAsal: x.a.kelurahanAsal ?? x.a.namaRute, jenisNama: x.j, beratNettoKg: netto, beratKosongRefKg: x.a.beratKosongKg,
+            kelurahanAsal: x.a.kelurahanAsal ?? x.a.namaRute, jenisNama: x.j, beratBrutoKg: netto + (x.a.beratKosongKg ?? 0), beratTaraKg: x.a.beratKosongKg, beratNettoKg: netto, beratKosongRefKg: x.a.beratKosongKg,
             sumber: manual ? "MANUAL" : "TIMBANGAN", alasanManual: manual ? "[DEMO] Indikator timbangan error" : null, status: "TERSIMPAN",
             waktuPerangkat: waktu, waktuServer: waktu, perangkatId: manual ? null : perangkat?.id, operatorNama: DEMO, createdBy: admin.id,
           },

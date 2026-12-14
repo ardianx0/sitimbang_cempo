@@ -14,6 +14,7 @@ import { useApi } from "@/lib/use-api";
 import type { TrxRow } from "@/components/TransaksiTable";
 
 type Detail = TrxRow & {
+  beratBrutoKg: number | null;
   auditId: string; jenisNama: string | null; beratKosongRefKg: number | null; alasanManual: string | null; waktuServer: string; perangkatKode: string | null; perangkatNama: string | null;
   koreksi: { id: string; beratLamaKg: number; beratBaruKg: number; alasan: string; dikoreksiOleh: string; waktu: string }[];
   statusAudit: "TERARSIP" | "TERKOREKSI";
@@ -72,7 +73,7 @@ export default function DetailPage({ params }: { params: Promise<{ id: string }>
           <div className="rounded-lg bg-pale-green border border-light-green p-5 flex flex-col items-center">
             <span className="font-label text-label-sm text-light-on-surface-variant">Berat Netto</span>
             <span className="font-display text-display-lg text-deep-forest tabular-nums">{formatBerat(t.beratNettoKg)}</span>
-            {t.beratKosongRefKg ? <span className="font-body text-body-sm text-light-on-surface-variant">Berat kosong acuan {formatBerat(t.beratKosongRefKg)} (hanya referensi; netto dicatat apa adanya)</span> : null}
+            {t.beratBrutoKg && t.beratKosongRefKg ? <span className="font-body text-body-sm text-light-on-surface-variant tabular-nums">Berat kotor {formatBerat(t.beratBrutoKg)} − berat kosong {formatBerat(t.beratKosongRefKg)}{t.terkoreksi ? " (netto telah dikoreksi)" : ""}</span> : null}
           </div>
           <dl className="grid grid-cols-2 md:grid-cols-3 gap-4">
             <Baris l="No. Polisi">{t.noPol ?? "Tanpa plat"}</Baris>
@@ -84,12 +85,14 @@ export default function DetailPage({ params }: { params: Promise<{ id: string }>
             <Baris l="Sumber">{badgeSumber(t.sumber)}</Baris>
             <Baris l="Status">{badgeStatusTransaksi(t.status)}</Baris>
             <Baris l="Operator">{t.operatorNama}</Baris>
+            <Baris l="Berat Kotor">{t.beratBrutoKg ? formatBerat(t.beratBrutoKg) : null}</Baris>
+            <Baris l="Berat Kosong">{t.beratKosongRefKg ? formatBerat(t.beratKosongRefKg) : null}</Baris>
             <Baris l="Waktu Perangkat">{t.waktuPerangkat ? formatWaktuWIB(t.waktuPerangkat) : null}</Baris>
             <Baris l="Waktu Server">{formatWaktuWIB(t.waktuServer)}</Baris>
             <Baris l="Perangkat">{t.perangkatNama ? `${t.perangkatNama} (${t.perangkatKode})` : "—"}</Baris>
             <Baris l="ID Audit"><span className="font-mono text-mono-md">{t.auditId}</span></Baris>
           </dl>
-          {t.alasanManual && <Alert nada="info">Dicatat manual. Alasan: {t.alasanManual}</Alert>}
+          {t.alasanManual && <Alert nada="info">Dicatat manual. Keterangan: {t.alasanManual}</Alert>}
         </section>
 
         <section className="bg-light-surface border border-light-outline-variant rounded-lg p-5 flex flex-col gap-4">

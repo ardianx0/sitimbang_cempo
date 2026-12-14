@@ -154,9 +154,11 @@ export const transaksiTimbang = pgTable(
     kelurahanAsal: text("kelurahan_asal"),
     jenisNama: text("jenis_nama"),
     // Berat
+    // Netto = bruto (kotor, mentah dari timbangan/operator) − tara (berat kosong kendaraan)
     beratNettoKg: integer("berat_netto_kg").notNull(),
     beratBrutoKg: integer("berat_bruto_kg"),
     beratTaraKg: integer("berat_tara_kg"),
+    /** Snapshot berat kosong dari data kendaraan saat transaksi (sama dengan tara yang dipakai). */
     beratKosongRefKg: integer("berat_kosong_ref_kg"),
     // Metadata
     sumber: sumberTransaksiEnum("sumber").notNull(),

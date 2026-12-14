@@ -3,11 +3,9 @@ import { db } from "@/server/db/client";
 import { armada, koreksiTransaksi, perangkatTimbang, transaksiTimbang } from "@/server/db/schema";
 import { AppError, notFound } from "@/server/errors";
 import { normalizeNoPol, tanggalWIB } from "@/lib/format";
-import { getScaleAdapter, SimulatedAdapter } from "@/server/scale";
-import { getArmada } from "./armada";
+import { getArmada, ubahBeratKosong } from "./armada";
 import { ambilNomorBerikut, pratinjauTiketBerikut } from "./tiket";
 import { validasiNetto } from "./netto";
-import { tandatanganiBacaan, verifikasiBacaan } from "./scale-token";
 import type { TransaksiQuery } from "@/server/validators";
 
 export type Pengguna = { userId: string; nama: string };
@@ -16,26 +14,17 @@ const adaKoreksi = sql<boolean>`exists (select 1 from ${koreksiTransaksi} k wher
 
 export const statusAudit = (terkoreksi: boolean) => (terkoreksi ? "TERKOREKSI" : "TERARSIP");
 
-// ─── Perangkat & bacaan ───────────────────────────────────────────────────────
+// ─── Perangkat ────────────────────────────────────────────────────────────────
 
 export async function getPerangkatUtama() {
   const [p] = await db.select().from(perangkatTimbang).orderBy(perangkatTimbang.kode).limit(1);
   return p ?? null;
 }
 
-/** Status efektif perangkat untuk UI: simulasi → Terhubung; disabled → status tersimpan di DB. */
-export async function statusPerangkat() {
-  const adapter = getScaleAdapter();
+/** Info perangkat (master). Status koneksi RS232 hidup di browser operator (Web Serial), bukan di server. */
+export async function infoPerangkat() {
   const p = await getPerangkatUtama();
-  const status = adapter.mode === "simulated" ? "TERHUBUNG" : (p?.status ?? "MENUNGGU_KONFIGURASI");
-  return {
-    mode: adapter.mode,
-    simulasi: adapter.mode === "simulated",
-    status,
-    kode: p?.kode ?? "WB-PC-01",
-    nama: p?.nama ?? "Jembatan Timbang Utama 01",
-    protokol: adapter.mode === "simulated" ? adapter.protokol : (p?.protokol ?? null),
-  };
+  return { kode: p?.kode ?? "WB-PC-01", nama: p?.nama ?? "Jembatan Timbang Utama 01", protokol: "RS232 (Serial)" };
 }
 
 async function ritaseBerikut(armadaId: string, tanggal: string, exec: Pick<typeof db, "select"> = db): Promise<number> {
@@ -46,33 +35,10 @@ async function ritaseBerikut(armadaId: string, tanggal: string, exec: Pick<typeo
   return r.maks + 1;
 }
 
-export async function bacaTimbangan(armadaId: string) {
-  const adapter = getScaleAdapter();
-  if (adapter.mode === "disabled") {
-    throw new AppError("TIMBANGAN_NONAKTIF", "Perangkat timbangan menunggu konfigurasi. Gunakan input manual.", 409);
-  }
-  const a = await getArmada(armadaId);
+/** Info ritase berikut + pratinjau nomor tiket untuk armada terpilih (dipakai Loket). */
+export async function pratinjauLoket(armadaId: string) {
   const tanggal = tanggalWIB(new Date());
-  const ritaseKe = await ritaseBerikut(armadaId, tanggal);
-  const sim = adapter as SimulatedAdapter;
-  const bacaan = sim.sampleReading(`${armadaId}|${tanggal}|${ritaseKe}`, a.beratKosongKg);
-  const token = await tandatanganiBacaan({
-    armadaId,
-    tanggal,
-    ritaseKe,
-    beratNettoKg: bacaan.beratNettoKg,
-    waktu: bacaan.waktu.toISOString(),
-    mode: "simulated",
-  });
-  return {
-    beratNettoKg: bacaan.beratNettoKg,
-    waktu: bacaan.waktu.toISOString(),
-    stabil: bacaan.stabil,
-    ritaseKe,
-    token,
-    noTiketBerikut: await pratinjauTiketBerikut(tanggal),
-    perangkat: await statusPerangkat(),
-  };
+  return { tanggal, ritaseKe: await ritaseBerikut(armadaId, tanggal), noTiketBerikut: await pratinjauTiketBerikut(tanggal) };
 }
 
 // ─── Buat transaksi ───────────────────────────────────────────────────────────
@@ -80,53 +46,53 @@ export async function bacaTimbangan(armadaId: string) {
 export type BuatInput = {
   armadaId: string;
   sumber: "TIMBANGAN" | "MANUAL";
-  beratNettoKg?: number;
-  alasanManual?: string | null;
-  bacaanToken?: string;
+  beratKotorKg: number;
+  keterangan?: string | null;
+  beratKosongKg?: number;
+  simpanBeratKosong?: boolean;
   konfirmasiPeringatan?: boolean;
 };
 
+/**
+ * Netto = berat kotor (bruto, mentah dari timbangan) − berat kosong (tara) dari data kendaraan.
+ * Tanpa berat kosong → error TARA_KOSONG (409); klien meminta operator mengisinya lalu mengirim ulang.
+ */
 export async function buatTransaksi(input: BuatInput, user: Pengguna) {
   const a = await getArmada(input.armadaId);
   const tanggal = tanggalWIB(new Date());
+  const waktuPerangkat = new Date();
 
-  let netto: number;
-  let waktuPerangkat: Date;
-  let perangkatId: string | null = null;
-  let ritaseDiharapkan: number | null = null;
-
-  if (input.sumber === "TIMBANGAN") {
-    if (getScaleAdapter().mode === "disabled") {
-      throw new AppError("TIMBANGAN_NONAKTIF", "Perangkat timbangan menunggu konfigurasi. Gunakan input manual.", 409);
-    }
-    const b = await verifikasiBacaan(input.bacaanToken ?? "");
-    if (b.armadaId !== input.armadaId) throw new AppError("BACAAN_TIDAK_SESUAI", "Bacaan timbangan bukan untuk armada ini. Baca ulang data.", 409);
-    if (b.tanggal !== tanggal) throw new AppError("BACAAN_KEDALUWARSA", "Bacaan timbangan berasal dari hari lain. Baca ulang data.", 409);
-    netto = b.beratNettoKg;
-    waktuPerangkat = new Date(b.waktu);
-    ritaseDiharapkan = b.ritaseKe;
-    perangkatId = (await getPerangkatUtama())?.id ?? null;
-  } else {
-    if (input.beratNettoKg === undefined) throw new AppError("VALIDASI", "Berat netto wajib diisi.", 400, { field: "beratNettoKg" });
-    if (!input.alasanManual?.trim()) throw new AppError("VALIDASI", "Alasan pencatatan manual wajib diisi.", 400, { field: "alasanManual" });
-    netto = input.beratNettoKg;
-    waktuPerangkat = new Date();
+  if (input.sumber === "MANUAL" && (input.keterangan ?? "").trim().length < 3) {
+    throw new AppError("VALIDASI", "Keterangan input manual wajib diisi.", 400, { field: "keterangan" });
   }
-
-  const v = validasiNetto(netto, a.beratKosongKg);
-  if (!v.ok) throw new AppError("VALIDASI", v.error, 400, { field: "beratNettoKg" });
+  const tara = a.beratKosongKg ?? input.beratKosongKg ?? null;
+  if (tara === null) {
+    throw new AppError("TARA_KOSONG", "Berat kosong kendaraan ini belum terdata. Masukkan berat kosong untuk menghitung berat netto.", 409);
+  }
+  const netto = input.beratKotorKg - tara;
+  if (netto <= 0) {
+    throw new AppError(
+      "VALIDASI",
+      `Berat kotor (${input.beratKotorKg.toLocaleString("id-ID")} kg) harus lebih besar dari berat kosong (${tara.toLocaleString("id-ID")} kg).`,
+      400,
+      { field: "beratKotorKg" }
+    );
+  }
+  const v = validasiNetto(netto, tara);
+  if (!v.ok) throw new AppError("VALIDASI", v.error, 400, { field: "beratKotorKg" });
   if (v.peringatan && !input.konfirmasiPeringatan) {
     throw new AppError("NETTO_TIDAK_WAJAR", v.peringatan, 409, { peringatan: v.peringatan });
   }
+  const perangkatId = input.sumber === "TIMBANGAN" ? ((await getPerangkatUtama())?.id ?? null) : null;
 
   return db.transaction(async (tx) => {
     // Serialisasi penomoran ritase per (armada, tanggal) → ritase_ke tidak ganda pada permintaan paralel.
     await tx.execute(sql`select pg_advisory_xact_lock(hashtextextended(${input.armadaId + "|" + tanggal}, 0))`);
     const ritaseKe = await ritaseBerikut(input.armadaId, tanggal, tx);
-    if (ritaseDiharapkan !== null && ritaseDiharapkan !== ritaseKe) {
-      throw new AppError("BACAAN_KEDALUWARSA", "Bacaan timbangan sudah dipakai atau kedaluwarsa. Baca ulang data.", 409);
-    }
     const nomor = await ambilNomorBerikut(tx, tanggal);
+    if (a.beratKosongKg === null && input.simpanBeratKosong !== false) {
+      await ubahBeratKosong(a.id, tara, tx);
+    }
     const [row] = await tx
       .insert(transaksiTimbang)
       .values({
@@ -141,10 +107,12 @@ export async function buatTransaksi(input: BuatInput, user: Pengguna) {
         kecamatanNama: a.kecamatanNama,
         kelurahanAsal: a.kelurahanAsal ?? a.namaRute,
         jenisNama: a.jenisNama,
+        beratBrutoKg: input.beratKotorKg,
+        beratTaraKg: tara,
         beratNettoKg: netto,
-        beratKosongRefKg: a.beratKosongKg,
+        beratKosongRefKg: tara,
         sumber: input.sumber,
-        alasanManual: input.sumber === "MANUAL" ? input.alasanManual!.trim() : null,
+        alasanManual: input.sumber === "MANUAL" ? (input.keterangan ?? "").trim() : null,
         status: "TERSIMPAN",
         waktuPerangkat,
         perangkatId,

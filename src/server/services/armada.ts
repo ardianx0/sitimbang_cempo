@@ -209,6 +209,11 @@ export async function ubahStatusArmada(id: string, status: "AKTIF" | "PERAWATAN"
  * "Hapus" = nonaktifkan bila armada sudah punya transaksi (riwayat tidak boleh yatim);
  * bila belum pernah bertransaksi, baris benar-benar dihapus.
  */
+/** Isi berat kosong (tara) armada yang belum terdata. Dipakai saat operator melengkapi data di Loket. */
+export async function ubahBeratKosong(id: string, beratKosongKg: number, exec: Pick<typeof db, "update"> = db) {
+  await exec.update(armada).set({ beratKosongKg, updatedAt: new Date() }).where(eq(armada.id, id));
+}
+
 export async function hapusArmada(id: string): Promise<{ mode: "DIHAPUS" | "DINONAKTIFKAN" }> {
   await getArmada(id);
   const [{ n }] = await db.select({ n: sql<number>`count(*)::int` }).from(transaksiTimbang).where(eq(transaksiTimbang.armadaId, id));

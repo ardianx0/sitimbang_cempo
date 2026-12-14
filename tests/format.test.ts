@@ -2,7 +2,6 @@ import { describe, expect, it } from "vitest";
 import { formatAuditId, formatBerat, formatNoTiket, geserHari, normalizeNoPol, tanggalWIB } from "@/lib/format";
 import { validasiNetto } from "@/server/services/netto";
 import { nettoSchema } from "@/server/validators";
-import { hashSeed, SimulatedAdapter } from "@/server/scale";
 
 describe("normalisasi nomor polisi", () => {
   it("huruf besar, abaikan spasi dan strip", () => {
@@ -56,14 +55,5 @@ describe("validasi netto", () => {
     expect(() => nettoSchema.parse("abc")).toThrow();
     expect(() => nettoSchema.parse(0)).toThrow();
     expect(() => nettoSchema.parse(60001)).toThrow();
-  });
-});
-
-describe("ScaleAdapter simulasi", () => {
-  it("bacaan stabil untuk seed yang sama dan berbeda untuk seed lain", () => {
-    const s = new SimulatedAdapter();
-    expect(s.sampleReading("a|2026-11-30|1", 1000).beratNettoKg).toBe(s.sampleReading("a|2026-11-30|1", 1000).beratNettoKg);
-    expect(hashSeed("x")).not.toBe(hashSeed("y"));
-    expect(s.status()).toBe("TERHUBUNG");
   });
 });

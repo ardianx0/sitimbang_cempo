@@ -9,17 +9,18 @@ Mencatat **berat netto** tiap ritase kendaraan pengangkut sampah, mengelola mast
 
 | Halaman | Rute |
 |---|---|
+| Landing page publik **TPA Putri Cempo** | `/` |
 | Login | `/login` |
 | Dashboard Operasional (agregat nyata, periode Hari/7 Hari/Bulan) | `/dashboard` |
-| Loket Penimbangan (cari plat → baca timbangan → simpan tiket; input manual) | `/loket` |
+| Loket Penimbangan (plat → data kendaraan → berat otomatis RS232 / manual → simpan → popup) | `/loket` |
 | Data Penimbangan (filter, tambah manual, Export Excel/PDF, Form Harian) | `/data-penimbangan` |
 | Detail Penimbangan (cetak tiket, koreksi netto + jejak audit) | `/data-penimbangan/[id]` |
 | Riwayat Penimbangan (arsip lintas tanggal) | `/riwayat` |
 | Data Kendaraan (CRUD master 316 armada) | `/kendaraan` |
 | Kelompok Armada | `/kelompok-armada` |
-| Pengaturan Akun (profil + ganti kata sandi) | `/pengaturan-akun` |
+| Pengaturan Akun (profil, ganti sandi, **koneksi timbangan RS232**: port, baud, tes koneksi, keterangan manual bawaan) | `/pengaturan-akun` |
 
-Aturan inti: **netto = angka dari timbangan apa adanya** (berat kosong hanya referensi, tidak dikurangkan); nomor tiket `TKT-YYYYMMDD-NNNN` dan ID audit `AUD-YYYYMMDD-NNNN` dibuat **atomik** per hari (WIB); transaksi **tidak pernah dihapus** — hanya dikoreksi dengan jejak audit.
+Aturan inti: angka dari timbangan = **berat kotor (bruto)**; **netto = kotor − berat kosong** kendaraan (data master). Bila berat kosong belum terdata, Loket meminta operator mengisinya (popup) dan menyimpannya ke data kendaraan; nomor tiket `TKT-YYYYMMDD-NNNN` dan ID audit `AUD-YYYYMMDD-NNNN` dibuat **atomik** per hari (WIB); transaksi **tidak pernah dihapus** — hanya dikoreksi dengan jejak audit.
 
 ## Setup
 
@@ -47,7 +48,7 @@ Verifikasi seed: 316 armada (18 bertanda *perlu verifikasi* — dibiarkan apa ad
 | `npm run db:generate` · `db:migrate` · `db:studio` | Drizzle Kit |
 | `npm run db:seed` · `db:seed:demo` | Seed master · data contoh |
 | `npm test` | Vitest (unit + integrasi DB; butuh `TEST_DATABASE_URL`, kalau kosong tes DB dilewati) |
-| `npm run test:e2e` | Playwright (butuh `npm run build` dan `TEST_DATABASE_URL`; login `admin.tes` / `Sandi-Tes-123` dibuat oleh setup tes) |
+| `npm run test:e2e` | Playwright (butuh `npm run build` dan `TEST_DATABASE_URL`; login `admin.tes` / `Sandi-Tes-123` dibuat oleh setup tes; memakai mode simulasi) |
 
 Tes DB memakai database terpisah — **jangan** arahkan `TEST_DATABASE_URL` ke database produksi (tes mengosongkan tabel transaksi). Di Neon, buat *branch* khusus tes.
 
@@ -57,8 +58,8 @@ Tes DB memakai database terpisah — **jangan** arahkan `TEST_DATABASE_URL` ke d
 design/      Desain Stitch (acuan visual, 9 layar)      seed/      armada_seed.json
 src/app/     Halaman ((auth)/login, (app)/*) + Route Handler /api/*
 src/components/   AppShell, DataTable, FilterBar, Modal, Pagination, StatCard, StatusBadge, …
-src/server/  db (schema, migrasi) · services (logika bisnis, TANPA import next/*) · scale (ScaleAdapter) · validators (Zod)
-src/lib/     format id-ID/WIB, konstanta, klien API, sesi (cookie), pembungkus route handler
+src/server/  db (schema, migrasi) · services (logika bisnis, TANPA import next/*) · validators (Zod)
+src/lib/     timbangan (parser RS232 + pengaturan), format id-ID/WIB, konstanta, klien API, sesi (cookie), pembungkus route handler
 src/proxy.ts Proteksi halaman/API (Next 16: "middleware" → "proxy")
 tests/       Vitest + e2e Playwright          scripts/   seed, seed-demo
 ```
@@ -67,18 +68,24 @@ tests/       Vitest + e2e Playwright          scripts/   seed, seed-demo
 
 Semua respons error berbentuk `{ "error": { "code", "message", "details?" } }`. Mutasi dilindungi cek `Origin` (CSRF) + cookie sesi `HttpOnly`/`SameSite=Lax`.
 `/api/auth/{login,logout,me}` · `/api/akun` (+`/password`) · `/api/master` · `/api/armada` (+`/cari`, `/export`, `/[id]`) · `/api/kelompok` (+`/[id]`) ·
-`/api/timbangan/{status,baca}` · `/api/transaksi` (+`/[id]`, `/[id]/koreksi`, `/export`, `/tiket-berikut`) · `/api/dashboard` (+`/export`) · `/api/laporan/form-harian?tanggal=`.
+`/api/timbangan/{status,pratinjau}` · `/api/transaksi` (+`/[id]`, `/[id]/koreksi`, `/export`, `/tiket-berikut`) · `/api/dashboard` (+`/export`) · `/api/laporan/form-harian?tanggal=`.
 Tidak ada endpoint `DELETE` untuk transaksi.
 
-## Timbangan
+## Loket & Timbangan (RS232)
 
-`SCALE_MODE=simulated` (default): bacaan netto **stabil** per (armada, tanggal, ritase) dan ditandatangani server (token) sehingga klien tidak dapat memalsukan angka “dari timbangan”; UI menandai **Simulasi Data Aktif**.
-`SCALE_MODE=disabled`: tombol baca dinonaktifkan, hanya input manual (alasan wajib). Protokol perangkat asli belum ditentukan — cukup implementasikan interface `ScaleAdapter` di `src/server/scale`.
+Alur Loket: **1)** ketik nomor polisi (Enter) → **2)** data kendaraan tampil (asal, waktu masuk, sopir, berat kosong, jenis, ritase, nomor tiket) → **3)** berat:
+- **Timbangan terhubung** → berat kotor terbaca otomatis, ada indikator Stabil/Belum stabil; operator memvalidasi lalu **Simpan**. Netto = kotor − berat kosong.
+- **Belum terhubung** → nomor polisi tetap sama, berat kotor diinput operator; kolom **Keterangan** terisi bawaan “Perangkat bermasalah” (diubah di Pengaturan Akun, bisa diubah per transaksi); disimpan sebagai sumber *Manual*.
+- **Berat kosong belum terdata** → popup meminta berat kosong (opsional disimpan ke data kendaraan).
+- Setelah simpan → popup **Data Tersimpan** → kembali ke input nomor polisi.
+
+Koneksi memakai **Web Serial API** (Chrome/Edge desktop, `https` atau `localhost`): browser menampilkan daftar port (mis. COM3) saat menekan *Pilih Port & Hubungkan*. Pengaturan (baud, parity, pola baca, auto-connect, keterangan bawaan) tersimpan **per komputer** (localStorage). Panel *Tes Koneksi* menampilkan data mentah, bacaan stabil/tidak, dan uji format baris. Parser mengenali format umum (`ST,GS,+0012340kg`, `WT:001234 kg`, satuan gram, penanda `US`/`M`), dengan pola regex kustom bila format indikator berbeda.
+Mode **Simulasi** (Pengaturan Akun → Sumber Data) menghasilkan bacaan contoh untuk demo/uji tanpa perangkat. Protokol indikator asli perlu dicocokkan di lapangan (baud/format) — kirim contoh baris data bila perlu penyesuaian parser.
 
 ## Rencana Desktop (belum diimplementasikan)
 
-- **Tauri + sidecar Node**: aplikasi ringan; `next start` (mode standalone) dijalankan sebagai sidecar, UI di webview. Adapter timbangan serial/TCP ditulis di sisi Rust/Node lalu menyuntikkan `ScaleAdapter`. Cocok bila ukuran/rasa native penting.
-- **Electron (bundel Next)**: Node sudah ada di proses utama, port serial (`serialport`) langsung dipakai; paling sedikit perubahan, tetapi bundel lebih besar.
+- **Tauri + sidecar Node**: aplikasi ringan; `next start` (mode standalone) dijalankan sebagai sidecar, UI di webview. Serial dapat dibaca langsung oleh shell desktop dan diteruskan ke UI menggantikan Web Serial. Cocok bila ukuran/rasa native penting.
+- **Electron (bundel Next)**: Node sudah ada di proses utama, port serial (`serialport`) langsung dipakai; paling sedikit perubahan, tetapi bundel lebih besar. (Pada web, Web Serial sudah cukup untuk Chrome/Edge.)
 - Kedua opsi sudah dimungkinkan: logika di `server/services` tidak bergantung Next, UI memanggil `/api/*` lewat `NEXT_PUBLIC_API_BASE_URL`, font di-host sendiri (siap offline). Bila origin UI ≠ origin API, tambahkan `ALLOWED_ORIGINS` dan CORS.
 
 ## Catatan Next.js 16

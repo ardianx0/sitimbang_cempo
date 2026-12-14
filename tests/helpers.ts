@@ -13,9 +13,9 @@ export async function penggunaUji() {
   const [u] = await db.select().from(users).where(eq(users.username, "admin.tes"));
   return { userId: u.id, nama: u.nama };
 }
-export async function ambilArmada(n: number, opsi: { denganPlat?: boolean } = {}) {
+export async function ambilArmada(n: number, opsi: { tanpaTara?: boolean } = {}) {
   const rows = await db.select().from(armada).limit(2000);
-  return rows.filter((a) => (opsi.denganPlat === false ? !a.noPol : !!a.noPol && a.beratKosongKg)).slice(0, n);
+  return rows.filter((a) => (opsi.tanpaTara ? !a.beratKosongKg : !!a.noPol && !!a.beratKosongKg)).slice(0, n);
 }
 export async function tutupDb() {
   await dbPool.end();
