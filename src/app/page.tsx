@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Image from "next/image";
 import Link from "next/link";
+import { HeaderPublik } from "@/components/HeaderPublik";
 import { Icon } from "@/components/Icon";
 import { SITE } from "@/lib/site";
 
@@ -26,24 +27,8 @@ const FITUR = [
 export default function Beranda() {
   return (
     <div className="min-h-screen bg-light-background text-light-on-surface">
-      <header className="sticky top-0 z-20 bg-light-surface/95 backdrop-blur border-b border-light-outline-variant">
-        <div className="max-w-6xl mx-auto px-4 sm:px-6 py-3 flex items-center justify-between gap-4">
-          <Link href="/" className="flex items-center gap-2.5 min-w-0" aria-label="Beranda TPA Putri Cempo">
-            <Image src="/logo-dlh.png" alt="" width={36} height={36} className="w-9 h-9 object-contain" />
-            <Image src="/lambang-surakarta.png" alt="" width={36} height={36} className="w-9 h-9 object-contain" />
-            <span className="flex flex-col min-w-0"><span className="font-label text-label-lg text-deep-forest truncate">TPA Putri Cempo</span><span className="font-label text-label-sm text-light-on-surface-variant truncate">DLH Kota Surakarta</span></span>
-          </Link>
-          <nav aria-label="Navigasi" className="hidden md:flex items-center gap-6 font-label text-label-md text-light-on-surface-variant">
-            <a href="#tentang" className="hover:text-light-primary">Tentang</a>
-            <a href="#alur" className="hover:text-light-primary">Alur Penimbangan</a>
-            <a href="#fitur" className="hover:text-light-primary">Fitur</a>
-            <a href="#kontak" className="hover:text-light-primary">Kontak</a>
-          </nav>
-          <Link href="/login" className="inline-flex items-center gap-1.5 px-4 py-2 rounded bg-light-primary text-light-on-primary hover:bg-light-secondary font-label text-label-lg"><Icon name="login" />Masuk Petugas</Link>
-        </div>
-      </header>
-
-      <main>
+      <HeaderPublik />
+      <main id="awal" className="halaman-publik scroll-mt-32">
         <section className="bg-gradient-to-br from-deep-forest via-light-secondary to-brand-green text-pure-white">
           <div className="max-w-6xl mx-auto px-4 sm:px-6 py-16 lg:py-24 grid lg:grid-cols-12 gap-10 items-center">
             <div className="lg:col-span-7 flex flex-col gap-6">
