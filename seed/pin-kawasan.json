@@ -1,0 +1,8 @@
+[
+  {"id":1,"x":16,"y":63,"nama":"Gerbang masuk","ikon":"local_shipping","isi":"Truk pengangkut memasuki kawasan TPA. Petugas mengenali kendaraan dari nomor polisi atau rute sebelum truk menuju jembatan timbang.","hasil":"Identitas kendaraan dan asal muatan"},
+  {"id":2,"x":45,"y":74,"nama":"Jembatan timbang","ikon":"scale","isi":"Truk bermuatan ditimbang di atas platform. SiTimbang mengurangi berat kendaraan kosong dari berat total untuk menghitung berat sampah.","hasil":"Berat netto dan tiket setiap ritase"},
+  {"id":3,"x":82,"y":70,"nama":"Area pemilahan","ikon":"recycling","isi":"Petugas memisahkan kaca, logam, dan bahan lain yang tidak sesuai untuk proses gasifikasi. Sebagian sampah terpilih dapat dilanjutkan ke tahap pengeringan.","hasil":"Bahan terpilih untuk pengeringan"},
+  {"id":4,"x":83,"y":32,"nama":"Pengeringan biologis","ikon":"air","isi":"Mikroorganisme menguraikan bahan organik dan menghasilkan panas. Pada proses biodrying, panas dan aliran udara membantu mengurangi kadar air sampah.","hasil":"Bahan bakar padat yang lebih kering"},
+  {"id":5,"x":48,"y":23,"nama":"Reaktor gasifikasi","ikon":"local_fire_department","isi":"Bahan kering dipanaskan di dalam reaktor dengan pasokan oksigen terbatas. Proses ini mengubah sebagian bahan padat menjadi gas yang dapat digunakan sebagai bahan bakar.","hasil":"Gas sintesis atau syngas"},
+  {"id":6,"x":21,"y":28,"nama":"Pembangkit listrik","ikon":"bolt","isi":"Gas sintesis digunakan sebagai bahan bakar mesin. Putaran mesin menggerakkan generator untuk menghasilkan energi listrik.","hasil":"Energi listrik"}
+]
