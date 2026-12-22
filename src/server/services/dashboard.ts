@@ -6,20 +6,6 @@ import { infoPerangkat } from "./transaksi";
 
 export type Periode = "hari" | "7hari" | "bulan";
 
-type Agregat = { nettoKg: number; ritase: number; kendaraan: number };
-
-async function agregat(dari: string, sampai: string): Promise<Agregat> {
-  const [r] = await db
-    .select({
-      nettoKg: sql<number>`coalesce(sum(${transaksiTimbang.beratNettoKg}), 0)::bigint`.mapWith(Number),
-      ritase: sql<number>`count(*)::int`,
-      kendaraan: sql<number>`count(distinct ${transaksiTimbang.armadaId})::int`,
-    })
-    .from(transaksiTimbang)
-    .where(sql`${transaksiTimbang.tanggal} >= ${dari} and ${transaksiTimbang.tanggal} <= ${sampai}`);
-  return r;
-}
-
 export function rentang(periode: Periode, hari: string) {
   if (periode === "hari") return { dari: hari, sampai: hari, pembDari: geserHari(hari, -1), pembSampai: geserHari(hari, -1) };
   if (periode === "7hari") return { dari: geserHari(hari, -6), sampai: hari, pembDari: geserHari(hari, -13), pembSampai: geserHari(hari, -7) };
@@ -36,24 +22,25 @@ export const persenPerubahan = (sekarang: number, lalu: number): number | null =
 export async function getTrenPublik(hari = hariIniWIB()) {
   // Tren 7 hari terakhir (berakhir di "hari"), hari tanpa data = 0
   const awal7 = geserHari(hari, -6);
-  const per7 = await db
+  const harian = db
     .select({ tanggal: transaksiTimbang.tanggal, kg: sql<number>`sum(${transaksiTimbang.beratNettoKg})::bigint`.mapWith(Number) })
     .from(transaksiTimbang)
     .where(sql`${transaksiTimbang.tanggal} >= ${awal7} and ${transaksiTimbang.tanggal} <= ${hari}`)
     .groupBy(transaksiTimbang.tanggal);
+  // Volume bulanan tahun berjalan (Jan .. bulan berjalan)
+  const tahun = hari.slice(0, 4);
+  const bulanan = db
+    .select({ bulan: sql<number>`extract(month from ${transaksiTimbang.tanggal})::int`, kg: sql<number>`sum(${transaksiTimbang.beratNettoKg})::bigint`.mapWith(Number) })
+    .from(transaksiTimbang)
+    .where(sql`${transaksiTimbang.tanggal} >= ${tahun + "-01-01"} and ${transaksiTimbang.tanggal} <= ${hari}`)
+    .groupBy(sql`1`);
+  const [per7, perBulan] = await Promise.all([harian, bulanan]);
   const peta7 = new Map(per7.map((x) => [x.tanggal, x.kg]));
   const tren7 = Array.from({ length: 7 }, (_, i) => {
     const t = geserHari(awal7, i);
     return { tanggal: t, kg: peta7.get(t) ?? 0 };
   });
 
-  // Volume bulanan tahun berjalan (Jan .. bulan berjalan)
-  const tahun = hari.slice(0, 4);
-  const perBulan = await db
-    .select({ bulan: sql<number>`extract(month from ${transaksiTimbang.tanggal})::int`, kg: sql<number>`sum(${transaksiTimbang.beratNettoKg})::bigint`.mapWith(Number) })
-    .from(transaksiTimbang)
-    .where(sql`${transaksiTimbang.tanggal} >= ${tahun + "-01-01"} and ${transaksiTimbang.tanggal} <= ${hari}`)
-    .groupBy(sql`1`);
   const petaBulan = new Map(perBulan.map((x) => [x.bulan, x.kg]));
   const bulanBerjalan = Number(hari.slice(5, 7));
   const volumeBulanan = Array.from({ length: bulanBerjalan }, (_, i) => ({ bulan: i + 1, kg: petaBulan.get(i + 1) ?? 0 }));
@@ -61,31 +48,58 @@ export async function getTrenPublik(hari = hariIniWIB()) {
   return { tren7, volumeBulanan, tahun };
 }
 
-export async function getAnalitik(periode: Periode = "hari", hari = hariIniWIB()) {
+export async function getRingkasan(periode: Periode, hari: string) {
   const r = rentang(periode, hari);
-  const awalBln = awalBulan(hari);
-  const bulanLalu = geserBulan(hari, -1);
-  const rLalu = rentang("bulan", hari);
+  const bulan = rentang("bulan", hari);
+  const t = transaksiTimbang;
+  const dalam = (dari: string, sampai: string) => sql`${t.tanggal} between ${dari} and ${sampai}`;
+  const kini = dalam(r.dari, hari);
+  const total = (dari: string, sampai: string) =>
+    sql<number>`coalesce(sum(${t.beratNettoKg}) filter (where ${dalam(dari, sampai)}), 0)::bigint`.mapWith(Number);
 
-  const [kini, lalu, bulanIni, bulanLaluAgg, totalArmada, jmlKelompok] = await Promise.all([
-    agregat(r.dari, r.sampai),
-    agregat(r.pembDari, r.pembSampai),
-    agregat(awalBln, hari),
-    agregat(rLalu.pembDari, rLalu.pembSampai),
-    db.select({ n: sql<number>`count(*)::int` }).from(armada),
-    db.execute(sql`select count(*)::int as n from kelompok_armada`),
-  ]);
+  const [row] = await db.select({
+    nettoKg: total(r.dari, hari),
+    laluKg: total(r.pembDari, r.pembSampai),
+    ...(periode === "bulan" ? {} : {
+      bulanIniKg: total(bulan.dari, hari),
+      bulanLaluKg: total(bulan.pembDari, bulan.pembSampai),
+    }),
+    ritase: sql<number>`count(*) filter (where ${kini})::int`,
+    kendaraan: sql<number>`count(distinct ${t.armadaId}) filter (where ${kini})::int`,
+    totalArmada: sql<number>`(select count(*)::int from ${armada})`,
+    totalKelompok: sql<number>`(select count(*)::int from kelompok_armada)`,
+  }).from(t).where(sql`${dalam(bulan.dari, hari)} or ${dalam(bulan.pembDari, bulan.pembSampai)}
+    or ${dalam(r.pembDari, hari)}`);
 
-  const { tren7, volumeBulanan } = await getTrenPublik(hari);
+  const bulanIniKg = row.bulanIniKg ?? row.nettoKg;
+  const bulanLaluKg = row.bulanLaluKg ?? row.laluKg;
+  return {
+    hari, periode, rentang: r, bulanLaluAcuan: bulan.pembDari,
+    kartu: {
+      nettoKg: row.nettoKg,
+      nettoPembandingKg: row.laluKg,
+      nettoPerubahanPersen: persenPerubahan(row.nettoKg, row.laluKg),
+      ritase: row.ritase,
+      kendaraanBertransaksi: row.kendaraan,
+      rataRitasePerKendaraan: row.kendaraan ? row.ritase / row.kendaraan : 0,
+      totalArmada: row.totalArmada,
+      totalKelompok: row.totalKelompok,
+      bulanIniKg, bulanLaluKg,
+      bulanPerubahanPersen: persenPerubahan(bulanIniKg, bulanLaluKg),
+    },
+  };
+}
 
+export async function getDistribusi(periode: Periode, hari: string) {
+  const r = rentang(periode, hari);
   const rentangSql = sql`${transaksiTimbang.tanggal} >= ${r.dari} and ${transaksiTimbang.tanggal} <= ${r.sampai}`;
-  const perKelompok = await db
+  const kelompok = db
     .select({ nama: sql<string>`coalesce(${transaksiTimbang.kelompokNama}, 'Tanpa Kelompok')`, kg: sql<number>`sum(${transaksiTimbang.beratNettoKg})::bigint`.mapWith(Number) })
     .from(transaksiTimbang)
     .where(rentangSql)
     .groupBy(sql`1`)
     .orderBy(desc(sql`2`));
-  const perKecamatan = await db
+  const kecamatan = db
     .select({ nama: sql<string>`coalesce(${transaksiTimbang.kecamatanNama}, 'Non-Kelurahan (Instansi/Umum)')`, kg: sql<number>`sum(${transaksiTimbang.beratNettoKg})::bigint`.mapWith(Number) })
     .from(transaksiTimbang)
     .where(rentangSql)
@@ -93,7 +107,7 @@ export async function getAnalitik(periode: Periode = "hari", hari = hariIniWIB()
     .orderBy(desc(sql`2`));
 
   // Aktivitas per jam (WIB), kelompok per 2 jam
-  const perJamRaw = await db
+  const jam = db
     .select({
       jam: sql<number>`extract(hour from ${transaksiTimbang.waktuPerangkat} at time zone 'Asia/Jakarta')::int`,
       n: sql<number>`count(*)::int`,
@@ -101,6 +115,7 @@ export async function getAnalitik(periode: Periode = "hari", hari = hariIniWIB()
     .from(transaksiTimbang)
     .where(rentangSql)
     .groupBy(sql`1`);
+  const [perKelompok, perKecamatan, perJamRaw] = await Promise.all([kelompok, kecamatan, jam]);
   const ember = new Map<number, number>();
   for (const x of perJamRaw) {
     const k = x.jam - (x.jam % 2);
@@ -110,31 +125,23 @@ export async function getAnalitik(periode: Periode = "hari", hari = hariIniWIB()
   const puncak = [...perJam].sort((a, b) => b.n - a.n)[0];
 
   return {
-    hari,
-    periode,
-    rentang: r,
-    bulanLaluAcuan: bulanLalu,
-    kartu: {
-      nettoKg: kini.nettoKg,
-      nettoPembandingKg: lalu.nettoKg,
-      nettoPerubahanPersen: persenPerubahan(kini.nettoKg, lalu.nettoKg),
-      ritase: kini.ritase,
-      kendaraanBertransaksi: kini.kendaraan,
-      rataRitasePerKendaraan: kini.kendaraan > 0 ? kini.ritase / kini.kendaraan : 0,
-      totalArmada: totalArmada[0].n,
-      totalKelompok: (jmlKelompok.rows[0] as { n: number }).n,
-      bulanIniKg: bulanIni.nettoKg,
-      bulanLaluKg: bulanLaluAgg.nettoKg,
-      bulanPerubahanPersen: persenPerubahan(bulanIni.nettoKg, bulanLaluAgg.nettoKg),
-    },
-    tren7,
-    rata7Kg: tren7.reduce((s, x) => s + x.kg, 0) / 7,
-    volumeBulanan,
     perKelompok,
     perKecamatan,
     perJam,
     puncakJam: puncak && puncak.n > 0 ? puncak.jam : null,
   };
+}
+
+export async function getGrafik(hari: string) {
+  const { tren7, volumeBulanan } = await getTrenPublik(hari);
+  return { tren7, volumeBulanan, rata7Kg: tren7.reduce((s, x) => s + x.kg, 0) / 7 };
+}
+
+export async function getAnalitik(periode: Periode = "hari", hari = hariIniWIB()) {
+  const [ringkasan, grafik, distribusi] = await Promise.all([
+    getRingkasan(periode, hari), getGrafik(hari), getDistribusi(periode, hari),
+  ]);
+  return { ...ringkasan, ...grafik, ...distribusi };
 }
 
 export async function getDashboard(periode: Periode = "hari", hari = hariIniWIB()) {

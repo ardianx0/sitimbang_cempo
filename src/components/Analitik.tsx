@@ -3,7 +3,7 @@ import { BatangVertikal } from "./BatangVertikal";
 import { EmptyState } from "./EmptyState";
 import { StatCard } from "./StatCard";
 import { formatAngka, formatPersen, formatTanggalStr, formatTon, namaBulan } from "@/lib/format";
-import type { getAnalitik, Periode } from "@/server/services/dashboard";
+import type { getAnalitik, getRingkasan, getGrafik, getDistribusi, Periode } from "@/server/services/dashboard";
 
 export const PERIODE: { v: Periode; l: string; judul: string }[] = [
   { v: "hari", l: "Hari Ini", judul: "Hari Ini" },
@@ -46,6 +46,10 @@ function BatangHorizontal({ data }: { data: { nama: string; kg: number }[] }) {
 type Data = Awaited<ReturnType<typeof getAnalitik>>;
 
 export function Analitik({ data: d, periode }: { data?: Data | null; periode: Periode }) {
+  return <><Ringkasan data={d} periode={periode} /><Grafik data={d} periode={periode} /></>;
+}
+
+export function Ringkasan({ data: d, periode }: { data?: Awaited<ReturnType<typeof getRingkasan>> | null; periode: Periode }) {
   const k = d?.kartu;
   const p = PERIODE.find((x) => x.v === periode)!;
   return (
@@ -65,6 +69,16 @@ export function Analitik({ data: d, periode }: { data?: Data | null; periode: Pe
         )}
       </section>
 
+    </>
+  );
+}
+
+type DataGrafik = Awaited<ReturnType<typeof getGrafik>> & Awaited<ReturnType<typeof getDistribusi>>;
+
+export function Grafik({ data: d, periode }: { data?: DataGrafik | null; periode: Periode }) {
+  const p = PERIODE.find((x) => x.v === periode)!;
+  return (
+    <>
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-4">
         <Panel className="lg:col-span-7" judul="Tren Berat Netto 7 Hari Terakhir" deskripsi={d ? `Rata-rata ${formatTon(d.rata7Kg, 1)} per hari (ton)` : undefined}>
           {d ? <BatangVertikal data={d.tren7.map((x) => ({ kg: x.kg, k: x.tanggal }))} labelFn={(t) => formatTanggalStr(t).slice(0, -5)} /> : <div className="h-40 rounded bg-light-surface-container animate-pulse" />}

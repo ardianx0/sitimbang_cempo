@@ -6,7 +6,7 @@ import { hariIniWIB } from "@/lib/format";
 import { buatTransaksi, getDetail, koreksiNetto, listTransaksi, pratinjauLoket } from "@/server/services/transaksi";
 import { buatArmada, cariAlternatif, cariByPlat, getArmada, hapusArmada } from "@/server/services/armada";
 import { listKelompok } from "@/server/services/kelompok";
-import { getDashboard } from "@/server/services/dashboard";
+import { getDashboard, getRingkasan } from "@/server/services/dashboard";
 import { bukaWorkbookFormHarian, bukaWorkbookTransaksi, dataFormHarian } from "@/server/services/laporan";
 import { semuaTransaksiUntukExport } from "@/server/services/transaksi";
 import { AppError } from "@/server/errors";
@@ -134,6 +134,21 @@ d("transaksi (database)", () => {
     const base = { page: 1, perPage: 10 } as const;
     expect((await listTransaksi({ ...base, catatan: "KOREKSI" })).total).toBe(1);
     expect((await listTransaksi({ ...base, catatan: "ASLI" })).total).toBe(1);
+  });
+
+  it("analitik membedakan periode lintas bulan dan membatasi pembanding Februari", async () => {
+    await kosongkanTransaksi();
+    const [a] = await ambilArmada(1);
+    for (const [tanggal, kg] of [["2024-02-01", 100], ["2024-02-29", 200], ["2024-03-01", 300]] as const) {
+      const t = await buatTransaksi(manual(a, kg), user);
+      await db.update(transaksiTimbang).set({ tanggal }).where(eq(transaksiTimbang.id, t.id));
+    }
+    expect((await getRingkasan("7hari", "2024-03-01")).kartu).toMatchObject({
+      nettoKg: 500, bulanIniKg: 300, bulanLaluKg: 100, kendaraanBertransaksi: 1,
+    });
+    expect((await getRingkasan("bulan", "2024-03-31")).kartu).toMatchObject({
+      nettoKg: 300, nettoPembandingKg: 300, bulanIniKg: 300, bulanLaluKg: 300,
+    });
   });
 
   it("agregat: total netto, dashboard, pencarian plat tanpa spasi, export Excel memuat kolom kotor/kosong", async () => {

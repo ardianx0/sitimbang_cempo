@@ -1,5 +1,7 @@
 import LoginForm from "./LoginForm";
 
+export const metadata = { robots: { index: false } };
+
 function pesanLogin(kode: string | string[] | undefined) {
   switch (kode) {
     case "400": return "Periksa kembali nama pengguna dan kata sandi.";

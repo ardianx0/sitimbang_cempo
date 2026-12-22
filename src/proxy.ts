@@ -4,7 +4,7 @@ import { SESSION_COOKIE_NAME } from "@/lib/constants";
 
 // Next.js 16: "middleware" kini bernama "proxy". Hanya pemeriksaan optimistis;
 // otorisasi sebenarnya tetap diperiksa di setiap Route Handler (lib/api-handler.ts).
-const PUBLIK = ["/", "/analitik", "/login", "/api/auth/login"]; // "/" = landing page publik
+const PUBLIK = ["/", "/robots.txt", "/sitemap.xml", "/analitik", "/login", "/api/auth/login"]; // "/" = landing page publik
 
 export async function proxy(request: NextRequest) {
   const { pathname } = request.nextUrl;

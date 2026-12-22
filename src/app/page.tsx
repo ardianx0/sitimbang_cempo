@@ -9,7 +9,8 @@ import { Icon } from "@/components/Icon";
 import { SITE } from "@/lib/site";
 
 export const metadata: Metadata = {
-  title: "TPA Putri Cempo Pengelolaan Sampah Kota Surakarta",
+  alternates: { canonical: "/" },
+  title: "TPA Putri Cempo | Pengelolaan Sampah Kota Surakarta",
   description: "Portal UPTD TPA Putri Cempo, Dinas Lingkungan Hidup Kota Surakarta: penimbangan sampah digital yang tercatat, transparan, dan terverifikasi.",
 };
 

@@ -1,18 +1,51 @@
 import Link from "next/link";
-import { Analitik, PERIODE } from "@/components/Analitik";
+import { Suspense } from "react";
+import { unstable_cache } from "next/cache";
+import { Grafik, Ringkasan, PERIODE } from "@/components/Analitik";
 import { HeaderPublik } from "@/components/HeaderPublik";
-import { formatTanggalStr } from "@/lib/format";
-import { getAnalitik } from "@/server/services/dashboard";
+import { formatTanggalStr, hariIniWIB } from "@/lib/format";
+import { getRingkasan, getDistribusi, getGrafik, rentang, type Periode } from "@/server/services/dashboard";
 
-export const metadata = { title: "Analitik Penimbangan | TPA Putri Cempo" };
+export const metadata = {
+  title: "Analitik Penimbangan Sampah | TPA Putri Cempo Surakarta",
+  description: "Pantau berat sampah, ritase kendaraan, tren bulanan, dan volume per kecamatan di TPA Putri Cempo Surakarta.",
+  alternates: { canonical: "/analitik" },
+};
+
+const ringkasan = unstable_cache(getRingkasan, ["ringkasan-v1"], { revalidate: 60 });
+const tren = unstable_cache(getGrafik, ["tren-v1"], { revalidate: 60 });
+const distribusi = unstable_cache(getDistribusi, ["distribusi-v1"], { revalidate: 60 });
+
+async function muatGrafik(periode: Periode, hari: string) {
+  const [grafik, rincian] = await Promise.all([tren(hari), distribusi(periode, hari)]);
+  return { ...grafik, ...rincian };
+}
+
+function gagal(error: unknown) {
+  console.error("Gagal memuat analitik", error);
+  return null;
+}
+
+function Gagal({ periode }: { periode: Periode }) {
+  return <p role="alert">Data belum dapat dimuat. <a className="underline" href={`/analitik?periode=${periode}`}>Coba lagi</a></p>;
+}
+
+async function GrafikPublik({ hasil, periode }: {
+  hasil: Promise<Awaited<ReturnType<typeof muatGrafik>> | null>;
+  periode: Periode;
+}) {
+  const data = await hasil;
+  return data ? <Grafik data={data} periode={periode} /> : <Gagal periode={periode} />;
+}
 
 export default async function HalamanAnalitik({ searchParams }: PageProps<"/analitik">) {
   const { periode } = await searchParams;
   const pilihan = PERIODE.find((p) => p.v === periode) ?? PERIODE[0];
-  const data = await getAnalitik(pilihan.v).catch((error) => {
-    console.error("Gagal memuat analitik", error);
-    return null;
-  });
+  const hari = hariIniWIB();
+  const dari = rentang(pilihan.v, hari).dari;
+  const kartu = ringkasan(pilihan.v, hari).catch(gagal);
+  const grafik = muatGrafik(pilihan.v, hari).catch(gagal);
+  const data = await kartu;
   return (
     <>
       <HeaderPublik />
@@ -21,8 +54,8 @@ export default async function HalamanAnalitik({ searchParams }: PageProps<"/anal
           <div>
             <h1 className="font-headline text-headline-lg text-deep-forest">Analitik Penimbangan</h1>
             {data && <p className="text-body-md text-light-on-surface-variant mt-2">
-              TPA Putri Cempo · {formatTanggalStr(data.rentang.dari)}
-              {data.rentang.dari !== data.hari && ` – ${formatTanggalStr(data.hari)}`} · WIB
+              TPA Putri Cempo · {formatTanggalStr(dari)}
+              {dari !== hari && ` – ${formatTanggalStr(hari)}`} · WIB
             </p>}
           </div>
           <nav aria-label="Periode" className="flex rounded-lg overflow-hidden border border-light-outline-variant bg-light-surface">
@@ -35,9 +68,10 @@ export default async function HalamanAnalitik({ searchParams }: PageProps<"/anal
             ))}
           </nav>
         </div>
-        {data ? <Analitik data={data} periode={pilihan.v} /> : (
-          <p role="alert">Data belum dapat dimuat. <a className="underline" href={`/analitik?periode=${pilihan.v}`}>Coba lagi</a></p>
-        )}
+        {data ? <Ringkasan data={data} periode={pilihan.v} /> : <Gagal periode={pilihan.v} />}
+        <Suspense key={pilihan.v} fallback={<Grafik periode={pilihan.v} />}>
+          <GrafikPublik hasil={grafik} periode={pilihan.v} />
+        </Suspense>
       </main>
     </>
   );
