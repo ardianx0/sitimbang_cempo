@@ -29,28 +29,26 @@ export default function Beranda() {
     <div className="min-h-screen bg-light-background text-light-on-surface">
       <HeaderPublik />
       <main id="awal" className="halaman-publik scroll-mt-32">
-        <section className="bg-gradient-to-br from-deep-forest via-light-secondary to-brand-green text-pure-white">
-          <div className="max-w-6xl mx-auto px-4 sm:px-6 py-16 lg:py-24 grid lg:grid-cols-12 gap-10 items-center">
-            <div className="lg:col-span-7 flex flex-col gap-6">
-              <span className="self-start px-3.5 py-1.5 rounded-full bg-pure-white/15 border border-light-green/40 font-label text-label-sm">UPTD TPA Putri Cempo · Surakarta</span>
-              <h1 className="font-display text-display-lg-mobile lg:text-[48px] lg:leading-[56px] font-bold text-balance">Penimbangan Sampah yang Tercatat, Transparan, dan Terverifikasi</h1>
-              <p className="font-body text-body-lg text-pure-white/90 max-w-xl text-pretty">Setiap truk yang masuk TPA Putri Cempo ditimbang dan dicatat secara digital — dari identifikasi kendaraan, berat netto, hingga tiket dan laporan harian.</p>
+        <section className="relative pb-5 bg-gradient-to-br from-deep-forest via-light-secondary to-brand-green text-pure-white">
+          <div className="max-w-6xl mx-auto px-4 sm:px-6 py-16 lg:py-20 grid lg:grid-cols-12 gap-10 items-center">
+            <div className="lg:col-span-6 flex flex-col gap-6">
+              <span className="hover:bg-pure-white/25 motion-safe:transition-colors self-start px-3.5 py-1.5 rounded-full bg-pure-white/15 border border-light-green/40 font-label text-label-sm">UPTD TPA Putri Cempo · Surakarta</span>
+              <h1 className="font-display text-display-lg-mobile lg:text-[48px] lg:leading-[56px] font-bold text-balance group motion-safe:transition-transform motion-safe:duration-300 motion-safe:hover:-translate-y-1">Penimbangan Sampah <span className="group-hover:text-light-green motion-safe:transition-colors motion-safe:duration-300">TPA Putri Cempo</span></h1>
+              <p className="font-body text-body-lg text-pure-white/90 hover:text-pure-white motion-safe:transition-colors max-w-xl text-pretty">Berapa banyak sampah yang masuk ke TPA setiap hari? SiTimbang Cempo merangkum hasil penimbangan truk agar warga bisa melihat jumlah dan asal sampah di Surakarta.</p>
               <div className="flex flex-wrap gap-3">
-                <Link href="/login" className="inline-flex items-center gap-2 px-5 py-3 rounded bg-pure-white text-deep-forest hover:bg-light-green font-label text-label-lg"><Icon name="login" />Masuk ke Sistem</Link>
-                <a href="#alur" className="inline-flex items-center gap-2 px-5 py-3 rounded border border-pure-white/50 text-pure-white hover:bg-pure-white/10 font-label text-label-lg">Lihat Alur Penimbangan<Icon name="arrow_downward" /></a>
+                <a href="/login" className="tombol-publik inline-flex items-center gap-2 px-5 py-3 rounded bg-pure-white text-deep-forest hover:bg-light-green font-label text-label-lg"><Icon name="login" />Masuk ke Sistem</a>
               </div>
+              <a href="#tentang" className="inline-flex items-center gap-2 self-start text-sm text-light-green hover:underline">
+                <Icon name="south" /> Gulir untuk menjelajah
+              </a>
             </div>
-            <div className="lg:col-span-5">
-              <div className="rounded-2xl bg-deep-forest/45 border border-light-green/25 p-6 flex flex-col gap-4" aria-hidden="true">
-                <div className="flex items-center justify-between"><span className="font-label text-label-sm text-light-green">Contoh Tiket Timbang</span><span className="font-mono text-mono-md">TKT-20261210-0007</span></div>
-                <div className="grid grid-cols-[1fr_auto] gap-y-2 font-body text-body-md">
-                  <span className="text-pure-white/80">Berat Kotor</span><span className="font-mono text-mono-md text-right">9.640 kg</span>
-                  <span className="text-pure-white/80">− Berat Kosong</span><span className="font-mono text-mono-md text-right">5.320 kg</span>
-                  <span className="font-title text-title-md border-t border-pure-white/25 pt-2">Berat Netto</span><span className="font-headline text-headline-md text-light-green text-right border-t border-pure-white/25 pt-2">4.320 kg</span>
-                </div>
-                <span className="self-start px-2.5 py-1 rounded-full bg-success-container text-on-success-container font-label text-label-sm">Tersimpan · Terarsip</span>
-              </div>
-            </div>
+            <figure className="group lg:col-span-6 relative overflow-hidden rounded-3xl shadow-xl ring-1 ring-white/20">
+              <Image src="/aset/kawasan.jpg" alt="Bangunan biru PLTSa Putri Cempo dan alat berat di area pengolahan sampah dilihat dari udara" width={1200} height={900} sizes="(min-width: 1024px) 530px, 100vw" preload className="motion-safe:transition-transform motion-safe:duration-700 motion-safe:ease-out motion-safe:group-hover:scale-105 motion-safe:group-focus-within:scale-105 w-full object-cover aspect-[4/3]" />
+              <figcaption className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/85 to-transparent px-5 pb-5 pt-16">
+                <p className="font-semibold group-hover:text-light-green motion-safe:transition motion-safe:duration-300 motion-safe:group-hover:-translate-y-1">Kawasan PLTSa Putri Cempo</p>
+                <a href="/aset/kawasan.jpg" className="text-xs underline underline-offset-4" target="_blank" rel="noopener noreferrer">Foto Kompas.com · Juli 2023</a>
+              </figcaption>
+            </figure>
           </div>
         </section>
 
