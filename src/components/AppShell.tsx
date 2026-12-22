@@ -65,10 +65,10 @@ export function AppShell({ children }: { children: ReactNode }) {
             <div className="flex items-center gap-2.5 min-w-0">
               <div className="flex items-center gap-1.5 shrink-0">
                 <div className="w-9 h-9 p-1 rounded border border-light-outline-variant bg-pure-white flex items-center justify-center" title="Dinas Lingkungan Hidup Kota Surakarta">
-                  <Image src="/logo-dlh.png" alt="Logo DLH Kota Surakarta" width={28} height={28} className="w-7 h-7 object-contain" />
+                  <Image src="/aset/logo-dlh.png" alt="Logo DLH Kota Surakarta" width={28} height={28} className="w-7 h-7 object-contain" />
                 </div>
                 <div className="w-9 h-9 p-1 rounded border border-light-outline-variant bg-pure-white flex items-center justify-center" title="Pemerintah Kota Surakarta">
-                  <Image src="/lambang-surakarta.png" alt="Lambang Kota Surakarta" width={28} height={28} className="w-7 h-7 object-contain" />
+                  <Image src="/aset/lambang-surakarta.png" alt="Lambang Kota Surakarta" width={28} height={28} className="w-7 h-7 object-contain" />
                 </div>
               </div>
               <div className="flex flex-col min-w-0">

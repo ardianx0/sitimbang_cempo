@@ -8,6 +8,7 @@ import "@fontsource/material-symbols-outlined/400.css";
 import "./globals.css";
 
 export const metadata: Metadata = {
+  icons: { icon: "/aset/icon.png" },
   title: "SiTimbang Cempo — TPA Putri Cempo Surakarta",
   description: "Sistem Informasi Penimbangan Sampah UPTD TPA Putri Cempo, Dinas Lingkungan Hidup Kota Surakarta",
 };
