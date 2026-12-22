@@ -24,13 +24,14 @@ Aturan inti: angka dari timbangan = **berat kotor (bruto)**; **netto = kotor −
 
 ## Setup
 
-Prasyarat: Node.js ≥ 20, akun [Neon](https://neon.tech) (atau PostgreSQL 14+ biasa).
+Prasyarat: Node.js ≥ 20, akun [Neon](https://neon.tech). Gunakan endpoint pooled untuk `DATABASE_URL` dan endpoint direct cabang yang sama untuk `DATABASE_URL_UNPOOLED`. Aplikasi tidak memakai PostgreSQL lokal sebagai cadangan.
 
 ```bash
 npm install
 cp .env.example .env.local          # isi DATABASE_URL, DATABASE_URL_UNPOOLED, AUTH_SECRET, SEED_ADMIN_*
 npm run db:migrate                  # terapkan migrasi (pakai DATABASE_URL_UNPOOLED)
 npm run db:seed                     # 6 kelompok, 5 kecamatan, jenis kendaraan, 316 armada, perangkat, admin
+node --env-file=.env.local scripts/seed-pin.mjs  # isi tahapan cerita yang belum ada
 npm run dev                         # http://localhost:3000
 ```
 
@@ -91,3 +92,17 @@ Mode **Simulasi** (Pengaturan Akun → Sumber Data) menghasilkan bacaan contoh u
 ## Catatan Next.js 16
 
 `middleware` kini `proxy`; `params` route bersifat `Promise`. Lihat `node_modules/next/dist/docs/` dan `AGENTS.md`.
+
+## Aset publik di Neon
+
+Foto, logo, ikon, dan dua PDF disajikan melalui `/aset/<nama>`. Server membaca objek dari `AWS_ENDPOINT_URL_S3/sitimbang-publik/v1/<nama>`. Saat deploy, isi `AWS_ENDPOINT_URL_S3` sesuai cabang Neon di lingkungan server. Bucket ini dapat dibaca publik. Simpan hanya materi publik di sini. Aplikasi tidak membutuhkan kunci tulis.
+
+Jika Neon tidak tersedia, foto dan logo memakai salinan lokal di `public/`. PDF hanya tersedia dari bucket. Periksa header `X-Asset-Source` pada respons `/aset/` untuk melihat sumber berkas. Peta masih menggunakan iframe Google Maps. Pengaturan ini terpisah dari koneksi PostgreSQL melalui `DATABASE_URL`.
+
+| Objek di v1 | Sumber |
+| --- | --- |
+| kawasan.jpg | [Kompas.com](https://regional.kompas.com/read/2023/07/30/180251978/pltsa-putri-cempo-menanti-teknologi-baru-pengelolaan-sampah-kota-solo?page=all) |
+| kunjungan.jpg | [Pemkot Surakarta, April 2025](https://surakarta.go.id/detail-berita/menteri-lhk-tinjau-pltsa-putri-cempo-apresiasi-inovasi-pengelolaan-sampah-kota-surakarta-1942) |
+| peninjauan.jpg | [Pemkot Surakarta, November 2026](https://surakarta.go.id/detail-berita/wamen-lh-tinjau-tpa-putri-cempo-soroti-operasional-pltsa-dan-mitigasi-kebakaran-3057) |
+| cempo-diagram.pdf | [Jurnal Bengawan Solo](https://jurnal.surakarta.go.id/index.php/jbs/article/download/23/42/132) |
+| cempo-kajian.pdf | [BRIDA Surakarta](https://brida.surakarta.go.id/e-riset/uploads/riset/Laporan_Akhir_PLTSa_Surakarta_2023.pdf) |
