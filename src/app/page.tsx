@@ -24,6 +24,18 @@ const FITUR = [
   ["description", "Laporan siap pakai", "Ekspor Excel dan Form Harian dengan susunan menyerupai formulir kertas yang selama ini digunakan."],
 ] as const;
 
+function Gelombang({ atas = false, putih = false }: { atas?: boolean; putih?: boolean }) {
+  return (
+    <div aria-hidden="true" className={`gelombang absolute inset-x-0 overflow-hidden pointer-events-none ${atas ? "-top-px rotate-180" : "-bottom-px"} ${putih ? "text-light-surface" : "text-light-background"}`}>
+      <svg viewBox="0 0 1440 100" preserveAspectRatio="none" className="w-full h-full" fill="currentColor">
+        <path opacity=".22" d="M0 28 Q180 -4 360 28 T720 28 T1080 28 T1440 28 V100 H0Z" />
+        <path opacity=".38" d="M0 47 Q180 84 360 47 T720 47 T1080 47 T1440 47 V100 H0Z" />
+        <path d="M0 70 Q180 36 360 70 T720 70 T1080 70 T1440 70 V100 H0Z" />
+      </svg>
+    </div>
+  );
+}
+
 export default function Beranda() {
   return (
     <div className="min-h-screen bg-light-background text-light-on-surface">
@@ -50,6 +62,7 @@ export default function Beranda() {
               </figcaption>
             </figure>
           </div>
+          <Gelombang />
         </section>
 
         <section id="tentang" className="max-w-6xl mx-auto px-4 sm:px-6 py-16 scroll-mt-28 lg:scroll-mt-20">
