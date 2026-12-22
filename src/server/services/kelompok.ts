@@ -1,4 +1,4 @@
-import { asc, eq, sql } from "drizzle-orm";
+import { and, asc, between, countDistinct, eq, sql } from "drizzle-orm";
 import { db } from "@/server/db/client";
 import { armada, kelompokArmada, transaksiTimbang } from "@/server/db/schema";
 import { AppError, notFound } from "@/server/errors";
@@ -17,14 +17,17 @@ export async function listKelompok(tanggalAcuan = hariIniWIB()) {
       keterangan: kelompokArmada.keterangan,
       tipe: kelompokArmada.tipe,
       aktif: kelompokArmada.aktif,
-      jumlahArmada: sql<number>`(select count(*)::int from ${armada} a where a.kelompok_id = ${kelompokArmada.id})`,
-      tonaseBulanIniKg: sql<number>`coalesce((
-        select sum(t.berat_netto_kg) from ${transaksiTimbang} t
-        join ${armada} a on a.id = t.armada_id
-        where a.kelompok_id = ${kelompokArmada.id} and t.tanggal >= ${dari} and t.tanggal <= ${tanggalAcuan}
-      ), 0)::int`,
+      jumlahArmada: countDistinct(armada.id),
+      tonaseBulanIniKg: sql<number>`coalesce(sum(${transaksiTimbang.beratNettoKg}), 0)`.mapWith(Number),
     })
     .from(kelompokArmada)
+    .leftJoin(armada, eq(armada.kelompokId, kelompokArmada.id))
+    // Batasi tanggal di JOIN agar kelompok tanpa transaksi tetap muncul.
+    .leftJoin(
+      transaksiTimbang,
+      and(eq(transaksiTimbang.armadaId, armada.id), between(transaksiTimbang.tanggal, dari, tanggalAcuan)),
+    )
+    .groupBy(kelompokArmada.id)
     .orderBy(asc(kelompokArmada.kode));
   return {
     items: rows,
