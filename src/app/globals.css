@@ -187,3 +187,28 @@
   }
 }
 @keyframes progres { from { transform: scaleX(0); } to { transform: scaleX(1); } }
+
+.bab-cerita {
+  font-size: .75rem;
+  font-weight: 700;
+  letter-spacing: .1em;
+  text-transform: uppercase;
+  color: #14633b;
+}
+.cerita-kawasan .visual-cerita { background: #f8fafc; }
+.cerita-timbang .visual-cerita { background: white; }
+.cerita-timbang .visual-cerita > div { max-width: 28rem; }
+:is(.cerita-kawasan, .cerita-timbang) li {
+  border-color: #dce7e1;
+  min-height: 45svh;
+}
+@media (min-width: 1024px) {
+  .cerita-kawasan { grid-template-columns: 1fr 1.2fr; }
+  .cerita-kawasan .visual-cerita { grid-column: 2; grid-row: 1; }
+  .cerita-kawasan ol { grid-column: 1; grid-row: 1; }
+  .cerita-timbang { grid-template-columns: 1fr 1.15fr; }
+  :is(.cerita-kawasan, .cerita-timbang) li { min-height: 56svh; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .cerita-sampah li { min-height: auto; }
+}

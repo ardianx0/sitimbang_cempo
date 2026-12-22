@@ -1,3 +1,4 @@
+import { KisahTimbang } from "@/components/CeritaBeranda";
 import { PerjalananSampah } from "@/components/PerjalananSampah";
 import { daftarPin } from "@/server/services/pin";
 import type { Metadata } from "next";
@@ -11,13 +12,6 @@ export const metadata: Metadata = {
   title: "TPA Putri Cempo — Pengelolaan Sampah Kota Surakarta",
   description: "Portal UPTD TPA Putri Cempo, Dinas Lingkungan Hidup Kota Surakarta: penimbangan sampah digital yang tercatat, transparan, dan terverifikasi.",
 };
-
-const LANGKAH = [
-  ["badge", "Identifikasi Kendaraan", "Petugas loket memasukkan nomor polisi; data asal, sopir, dan berat kosong kendaraan muncul otomatis."],
-  ["monitor_weight", "Penimbangan", "Berat kotor terbaca langsung dari jembatan timbang (RS232). Bila perangkat bermasalah, petugas menginput manual dengan keterangan."],
-  ["calculate", "Perhitungan Netto", "Sistem mengurangi berat kotor dengan berat kosong kendaraan sehingga berat sampah (netto) akurat."],
-  ["receipt_long", "Tiket & Arsip", "Setiap ritase memiliki nomor tiket unik dan tersimpan permanen. Perubahan hanya lewat koreksi yang tercatat."],
-] as const;
 
 const FITUR = [
   ["fact_check", "Jejak audit", "Transaksi tidak dapat dihapus; setiap koreksi mencatat berat lama, berat baru, alasan, dan petugas."],
@@ -94,18 +88,15 @@ export default async function Beranda() {
           <Gelombang putih />
         </section>
 
-        <section id="alur" className="bg-light-surface border-y border-light-outline-variant scroll-mt-16">
+        <section id="alur" className="bg-light-surface border-b border-light-outline-variant scroll-mt-28 lg:scroll-mt-20">
           <div className="max-w-6xl mx-auto px-4 sm:px-6 py-16 flex flex-col gap-10">
-            <h2 className="font-headline text-headline-lg">Alur Penimbangan</h2>
-            <ol className="grid sm:grid-cols-2 lg:grid-cols-4 gap-4">
-              {LANGKAH.map(([ikon, judul, isi], i) => (
-                <li key={judul} className="rounded-xl border border-light-outline-variant bg-light-background p-5 flex flex-col gap-3">
-                  <div className="flex items-center justify-between"><span className="w-10 h-10 rounded-lg bg-light-primary-container text-light-on-primary-container inline-flex items-center justify-center"><Icon name={ikon} className="text-[22px]" /></span><span className="font-mono text-mono-lg text-light-outline">0{i + 1}</span></div>
-                  <h3 className="font-title text-title-md">{judul}</h3>
-                  <p className="font-body text-body-sm text-light-on-surface-variant">{isi}</p>
-                </li>
-              ))}
-            </ol>
+            <div>
+              <p className="bab-cerita">03 · Alur penimbangan</p>
+              <h2 className="font-headline text-headline-lg mt-3">Berapa berat sampah dalam satu truk?</h2>
+              <p className="mt-3 text-light-on-surface-variant">Ikuti contoh satu ritase, dari pencatatan kendaraan sampai tiket terbit.</p>
+              <a href="#fitur" className="inline-flex items-center gap-1 mt-4 text-light-secondary hover:underline">Langsung ke fitur sistem <Icon name="keyboard_double_arrow_down" /></a>
+            </div>
+            <KisahTimbang />
           </div>
         </section>
 
