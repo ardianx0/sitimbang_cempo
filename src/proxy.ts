@@ -18,7 +18,8 @@ export async function proxy(request: NextRequest) {
   if (pathname.startsWith("/api/")) {
     return NextResponse.json({ error: { code: "TIDAK_TERAUTENTIKASI", message: "Sesi berakhir. Silakan masuk kembali." } }, { status: 401 });
   }
-  const res = NextResponse.redirect(new URL("/login", request.url));
+  const baruMasuk = pathname === "/dashboard" && request.nextUrl.searchParams.get("masuk") === "1";
+  const res = NextResponse.redirect(new URL(baruMasuk ? "/login?galat=sesi" : "/login", request.url));
   res.cookies.delete(SESSION_COOKIE_NAME);
   return res;
 }
