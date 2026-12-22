@@ -10,6 +10,7 @@ const menu = [
   ["tentang", "Tentang"],
   ["teknologi", "Teknologi"],
   ["alur", "Alur & Sistem"],
+  ["analitik", "Analitik"],
   ["kontak", "Kontak"],
 ];
 

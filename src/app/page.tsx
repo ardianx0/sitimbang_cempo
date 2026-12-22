@@ -2,6 +2,7 @@ import { KisahKawasan, KisahTimbang, MasukLayar, FotoPembuka } from "@/component
 import { PerjalananSampah } from "@/components/PerjalananSampah";
 import { daftarPin } from "@/server/services/pin";
 import Image from "next/image";
+import Link from "next/link";
 import { HeaderPublik } from "@/components/HeaderPublik";
 import type { Metadata } from "next";
 import { Icon } from "@/components/Icon";
@@ -47,6 +48,7 @@ export default async function Beranda() {
               <p className="font-body text-body-lg text-pure-white/90 hover:text-pure-white motion-safe:transition-colors max-w-xl text-pretty">Berapa banyak sampah yang masuk ke TPA setiap hari? SiTimbang Cempo merangkum hasil penimbangan truk agar warga bisa melihat jumlah dan asal sampah di Surakarta.</p>
               <div className="flex flex-wrap gap-3">
                 <a href="/login" className="tombol-publik inline-flex items-center gap-2 px-5 py-3 rounded bg-pure-white text-deep-forest hover:bg-light-green font-label text-label-lg"><Icon name="login" />Masuk ke Sistem</a>
+                <Link href="/analitik" className="tombol-publik inline-flex items-center gap-2 px-5 py-3 rounded border border-pure-white/50 hover:bg-pure-white/10 font-label text-label-lg"><Icon name="monitoring" />Lihat Analitik</Link>
               </div>
               <a href="#tentang" className="inline-flex items-center gap-2 self-start text-sm text-light-green hover:underline">
                 <Icon name="south" /> Gulir untuk menjelajah
@@ -108,6 +110,7 @@ export default async function Beranda() {
               </MasukLayar></li>
             ))}
           </ul>
+          <Link href="/analitik" className="self-start inline-flex items-center gap-2 font-semibold text-light-secondary hover:underline">Lihat tren penimbangan <Icon name="arrow_forward" /></Link>
           </div>
         </section>
 
