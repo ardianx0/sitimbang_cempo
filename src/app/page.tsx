@@ -52,12 +52,11 @@ export default function Beranda() {
           </div>
         </section>
 
-        <section id="tentang" className="max-w-6xl mx-auto px-4 sm:px-6 py-16 scroll-mt-16">
-          <div className="max-w-3xl flex flex-col gap-4">
-            <h2 className="font-headline text-headline-lg text-light-on-surface">Tentang TPA Putri Cempo</h2>
+        <section id="tentang" className="max-w-6xl mx-auto px-4 sm:px-6 py-16 scroll-mt-28 lg:scroll-mt-20">
+          <p className="bab-cerita">01 · Mojosongo, Jebres</p>
+          <h2 className="font-headline text-headline-lg mt-3">Tentang TPA Putri Cempo</h2>
             <p className="font-body text-body-lg text-light-on-surface-variant text-pretty">TPA Putri Cempo adalah tempat pemrosesan akhir sampah Kota Surakarta yang dikelola oleh UPTD TPA Putri Cempo di bawah Dinas Lingkungan Hidup Kota Surakarta. Sampah dari kelurahan, instansi, dan armada umum diangkut dan ditimbang di jembatan timbang sebelum diproses.</p>
             <p className="font-body text-body-lg text-light-on-surface-variant text-pretty">SiTimbang Cempo menggantikan pencatatan kertas dengan data digital agar jumlah sampah yang masuk dapat dipantau, diaudit, dan dilaporkan dengan cepat.</p>
-          </div>
         </section>
 
         <section id="alur" className="bg-light-surface border-y border-light-outline-variant scroll-mt-16">
@@ -93,13 +92,33 @@ export default function Beranda() {
             <Link href="/login" className="inline-flex items-center justify-center gap-2 px-5 py-3 rounded bg-pure-white text-deep-forest hover:bg-light-green font-label text-label-lg"><Icon name="login" />Masuk Petugas</Link>
           </div>
         </section>
+        <section id="kontak" className="bg-light-surface border-y border-light-outline-variant scroll-mt-28 lg:scroll-mt-20">
+          <div className="max-w-6xl mx-auto px-4 sm:px-6 py-14 grid md:grid-cols-2 gap-8 items-center">
+            <div>
+              <p className="bab-cerita mb-3">05 · Kunjungi kami</p>
+              <h2 className="font-headline text-headline-lg">Kontak &amp; Lokasi</h2>
+              <h3 className="font-title text-title-md mt-6">{SITE.nama}</h3>
+              <p className="mt-1 text-light-on-surface-variant">{SITE.alamat}</p>
+              <a className="inline-flex items-center gap-2 mt-3 text-light-secondary hover:underline" href={`https://www.google.com/maps/search/?api=1&query=${SITE.lokasi}`} target="_blank" rel="noopener noreferrer">
+                <Icon name="directions" /> Buka Google Maps
+              </a>
+              <h3 className="font-title text-title-md mt-6">DLH Kota Surakarta</h3>
+              <address className="not-italic flex flex-col items-start gap-3 mt-3 text-light-secondary">
+                <a className="flex items-center gap-3 hover:underline" href="tel:+62271714898"><Icon name="call" />{SITE.telepon}</a>
+                <a className="flex items-center gap-3 hover:underline" href={`mailto:${SITE.email}`}><Icon name="mail" />{SITE.email}</a>
+              </address>
+            </div>
+            <div>
+            <iframe title="Peta TPA Putri Cempo Surakarta" loading="lazy" allowFullScreen
+              referrerPolicy="no-referrer-when-downgrade" className="w-full h-80 rounded-2xl border border-light-outline-variant"
+              src={`https://www.google.com/maps?q=${SITE.lokasi}&z=16&output=embed`} />
+            </div>
+          </div>
+        </section>
       </main>
-
-      <footer id="kontak" className="bg-light-surface border-t border-light-outline-variant scroll-mt-16">
-        <div className="max-w-6xl mx-auto px-4 sm:px-6 py-10 grid sm:grid-cols-2 gap-6">
-          <div className="flex flex-col gap-1.5"><span className="font-label text-label-lg text-deep-forest">{SITE.instansi}</span><span className="font-body text-body-sm text-light-on-surface-variant">{SITE.alamat}</span>{SITE.kontak && <span className="font-body text-body-sm text-light-on-surface-variant">{SITE.kontak}</span>}</div>
-          <p className="font-body text-body-sm text-light-on-surface-variant sm:text-right">© {new Date().getFullYear()} Pemerintah Kota Surakarta. SiTimbang Cempo — sistem informasi penimbangan sampah.</p>
-        </div>
+      <footer className="text-center py-6 px-4 text-body-sm text-light-on-surface-variant">
+        <a href="#awal" className="flex items-center justify-center gap-1 mb-3 font-semibold text-light-secondary hover:underline"><Icon name="north" />Kembali ke awal</a>
+        © {new Date().getFullYear()} Pemerintah Kota Surakarta · SiTimbang Cempo
       </footer>
     </div>
   );

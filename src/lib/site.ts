@@ -3,5 +3,7 @@ export const SITE = {
   nama: "TPA Putri Cempo",
   instansi: "UPTD TPA Putri Cempo · Dinas Lingkungan Hidup Kota Surakarta",
   alamat: "Kelurahan Mojosongo, Kecamatan Jebres, Kota Surakarta, Jawa Tengah", // verifikasi dengan DLH
-  kontak: "" as string, // mis. "(0271) xxx xxx · dlh@surakarta.go.id" — isi bila sudah ada
+  telepon: "(0271) 714898",
+  email: "dlh@surakarta.go.id",
+  lokasi: "TPA+Putri+Cempo+Mojosongo+Jebres+Surakarta",
 };
