@@ -8,6 +8,7 @@ import { Icon } from "./Icon";
 
 const menu = [
   ["tentang", "Tentang"],
+  ["teknologi", "Teknologi"],
   ["alur", "Alur & Sistem"],
   ["kontak", "Kontak"],
 ];

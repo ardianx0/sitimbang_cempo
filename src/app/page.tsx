@@ -1,3 +1,5 @@
+import { PerjalananSampah } from "@/components/PerjalananSampah";
+import { daftarPin } from "@/server/services/pin";
 import type { Metadata } from "next";
 import Image from "next/image";
 import Link from "next/link";
@@ -36,7 +38,10 @@ function Gelombang({ atas = false, putih = false }: { atas?: boolean; putih?: bo
   );
 }
 
-export default function Beranda() {
+export const revalidate = 300;
+
+export default async function Beranda() {
+  const tahap = await daftarPin();
   return (
     <div className="min-h-screen bg-light-background text-light-on-surface">
       <HeaderPublik />
@@ -70,6 +75,23 @@ export default function Beranda() {
           <h2 className="font-headline text-headline-lg mt-3">Tentang TPA Putri Cempo</h2>
             <p className="font-body text-body-lg text-light-on-surface-variant text-pretty">TPA Putri Cempo adalah tempat pemrosesan akhir sampah Kota Surakarta yang dikelola oleh UPTD TPA Putri Cempo di bawah Dinas Lingkungan Hidup Kota Surakarta. Sampah dari kelurahan, instansi, dan armada umum diangkut dan ditimbang di jembatan timbang sebelum diproses.</p>
             <p className="font-body text-body-lg text-light-on-surface-variant text-pretty">SiTimbang Cempo menggantikan pencatatan kertas dengan data digital agar jumlah sampah yang masuk dapat dipantau, diaudit, dan dilaporkan dengan cepat.</p>
+        </section>
+
+        <section id="teknologi" aria-labelledby="judul-teknologi" className="relative py-5 bg-deep-forest text-pure-white scroll-mt-28 lg:scroll-mt-20">
+          <div className="max-w-6xl mx-auto px-4 sm:px-6 py-16">
+            <Gelombang atas />
+            <p className="text-xs font-bold uppercase tracking-widest text-light-green">02 · Teknologi pengolahan sampah</p>
+            <h2 id="judul-teknologi" className="font-headline text-headline-lg mt-3">Dari sampah menjadi listrik</h2>
+            <p className="mt-3 max-w-2xl text-body-lg text-pure-white/85">Ke mana muatan truk pergi setelah melewati gerbang? Gulir untuk mengikuti sebagian sampah yang dipilih sebagai bahan bakar PLTSa Putri Cempo.</p>
+            <a href="#alur" className="mt-4 inline-flex items-center gap-2 text-sm text-light-green hover:underline">Langsung ke penimbangan <Icon name="keyboard_double_arrow_down" /></a>
+            <PerjalananSampah tahap={tahap} />
+            <div className="mt-9 flex flex-wrap gap-x-5 gap-y-3 border-t border-white/20 pt-5 text-body-sm text-light-green">
+              <span className="text-pure-white/80">Bacaan lebih lanjut</span>
+              <a href="/aset/cempo-diagram.pdf#page=5" target="_blank" rel="noopener noreferrer" className="underline underline-offset-4 hover:text-white">Diagram proses PLTSa Surakarta (PDF)</a>
+              <a href="/aset/cempo-kajian.pdf#page=12" target="_blank" rel="noopener noreferrer" className="underline underline-offset-4 hover:text-white">Kajian BRIDA Surakarta (PDF)</a>
+            </div>
+          </div>
+          <Gelombang putih />
         </section>
 
         <section id="alur" className="bg-light-surface border-y border-light-outline-variant scroll-mt-16">
