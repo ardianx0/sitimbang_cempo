@@ -120,3 +120,16 @@ test("Pengaturan Akun: panel koneksi timbangan tersedia; plat tidak ditemukan me
   await page.getByRole("button", { name: "Cari Kendaraan" }).click();
   await expect(page.getByText(/tidak ditemukan/)).toBeVisible();
 });
+
+test("login sebelum JavaScript siap tetap membuka dashboard dengan sesi aktif", async ({ page }) => {
+  await page.route("**/*.js*", (route) => route.request().resourceType() === "script" ? route.abort() : route.continue());
+  await page.goto("/login");
+  await page.unroute("**/*.js*");
+  await page.fill("#username", USER);
+  await page.fill("#password", PASS);
+  await page.locator('button[type="submit"]').click();
+  await expect(page).toHaveURL(/\/dashboard(\?|$)/);
+  await expect(page.getByText("Total Armada Terdaftar")).toBeVisible();
+  await page.reload();
+  await expect(page.getByText("Total Armada Terdaftar")).toBeVisible();
+});

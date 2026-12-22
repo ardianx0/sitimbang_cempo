@@ -5,6 +5,7 @@ import { armada, transaksiTimbang } from "@/server/db/schema";
 import { hariIniWIB } from "@/lib/format";
 import { buatTransaksi, getDetail, koreksiNetto, listTransaksi, pratinjauLoket } from "@/server/services/transaksi";
 import { buatArmada, cariAlternatif, cariByPlat, getArmada, hapusArmada } from "@/server/services/armada";
+import { listKelompok } from "@/server/services/kelompok";
 import { getDashboard } from "@/server/services/dashboard";
 import { bukaWorkbookFormHarian, bukaWorkbookTransaksi, dataFormHarian } from "@/server/services/laporan";
 import { semuaTransaksiUntukExport } from "@/server/services/transaksi";
@@ -83,6 +84,22 @@ d("transaksi (database)", () => {
     const hasil = await Promise.all(Array.from({ length: 5 }, () => buatTransaksi(manual(a, 800), user)));
     expect(hasil.map((h) => h.ritaseKe).sort()).toEqual([1, 2, 3, 4, 5]);
     expect((await pratinjauLoket(a.id)).ritaseKe).toBe(6);
+  });
+
+  it("kelompok menghitung tiap armada sekali dan menjumlahkan semua ritase", async () => {
+    await kosongkanTransaksi();
+    const [a] = await ambilArmada(1);
+    const unit = await db.select({ id: armada.id }).from(armada).where(eq(armada.kelompokId, a.kelompokId));
+    const awal = await listKelompok();
+    expect(awal.ringkasan.totalTonaseKg).toBe(0);
+    await buatTransaksi(manual(a, 800), user);
+    await buatTransaksi(manual(a, 900), user);
+    const akhir = await listKelompok();
+    expect(akhir.items.find((k) => k.id === a.kelompokId)).toMatchObject({
+      jumlahArmada: unit.length,
+      tonaseBulanIniKg: 1700,
+    });
+    expect(akhir.ringkasan).toEqual({ ...awal.ringkasan, totalTonaseKg: 1700 });
   });
 
   it("validasi: manual tanpa keterangan, netto di atas batas wajar ditolak", async () => {
