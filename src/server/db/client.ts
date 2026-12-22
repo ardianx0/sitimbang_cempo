@@ -3,19 +3,21 @@ import { Pool } from "pg";
 import * as schema from "./schema";
 
 const url = process.env.DATABASE_URL;
-const pakaiSsl = !!url && !/localhost|127\.0\.0\.1/.test(url) && !/sslmode=disable/.test(url);
+if (!url || (process.env.NODE_ENV !== "test" && !new URL(url).hostname.endsWith(".neon.tech"))) {
+  throw new Error("DATABASE_URL wajib menggunakan endpoint PostgreSQL Neon.");
+}
 
-// Pool dipakai ulang antar hot-reload di dev.
-const g = globalThis as unknown as { __sitimbangPool?: Pool };
-const pool =
-  g.__sitimbangPool ??
-  new Pool({
-    connectionString: url,
-    ssl: pakaiSsl ? { rejectUnauthorized: false } : false,
-    max: 10,
-  });
-if (process.env.NODE_ENV !== "production") g.__sitimbangPool = pool;
+// Jangan pakai ulang koneksi lama jika endpoint berubah saat hot reload.
+const g = globalThis as unknown as { __sitimbangNeon?: { url: string; pool: Pool } };
+const cached = g.__sitimbangNeon;
+export const dbPool = cached?.url === url
+  ? cached.pool
+  : new Pool({ connectionString: url, max: 10, connectionTimeoutMillis: 12000 });
 
-export const db = drizzle(pool, { schema });
-export const dbPool = pool;
+if (process.env.NODE_ENV !== "production") {
+  if (cached && cached.pool !== dbPool) void cached.pool.end();
+  g.__sitimbangNeon = { url, pool: dbPool };
+}
+
+export const db = drizzle(dbPool, { schema });
 export type DB = typeof db;
