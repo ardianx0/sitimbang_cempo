@@ -33,22 +33,7 @@ export function rentang(periode: Periode, hari: string) {
 
 export const persenPerubahan = (sekarang: number, lalu: number): number | null => (lalu > 0 ? ((sekarang - lalu) / lalu) * 100 : null);
 
-export async function getDashboard(periode: Periode = "hari", hari = hariIniWIB()) {
-  const r = rentang(periode, hari);
-  const awalBln = awalBulan(hari);
-  const bulanLalu = geserBulan(hari, -1);
-  const rLalu = rentang("bulan", hari);
-
-  const [kini, lalu, bulanIni, bulanLaluAgg, totalArmada, jmlKelompok, perangkat] = await Promise.all([
-    agregat(r.dari, r.sampai),
-    agregat(r.pembDari, r.pembSampai),
-    agregat(awalBln, hari),
-    agregat(rLalu.pembDari, rLalu.pembSampai),
-    db.select({ n: sql<number>`count(*)::int` }).from(armada),
-    db.execute(sql`select count(*)::int as n from kelompok_armada`),
-    infoPerangkat(),
-  ]);
-
+export async function getTrenPublik(hari = hariIniWIB()) {
   // Tren 7 hari terakhir (berakhir di "hari"), hari tanpa data = 0
   const awal7 = geserHari(hari, -6);
   const per7 = await db
@@ -72,6 +57,26 @@ export async function getDashboard(periode: Periode = "hari", hari = hariIniWIB(
   const petaBulan = new Map(perBulan.map((x) => [x.bulan, x.kg]));
   const bulanBerjalan = Number(hari.slice(5, 7));
   const volumeBulanan = Array.from({ length: bulanBerjalan }, (_, i) => ({ bulan: i + 1, kg: petaBulan.get(i + 1) ?? 0 }));
+
+  return { tren7, volumeBulanan, tahun };
+}
+
+export async function getAnalitik(periode: Periode = "hari", hari = hariIniWIB()) {
+  const r = rentang(periode, hari);
+  const awalBln = awalBulan(hari);
+  const bulanLalu = geserBulan(hari, -1);
+  const rLalu = rentang("bulan", hari);
+
+  const [kini, lalu, bulanIni, bulanLaluAgg, totalArmada, jmlKelompok] = await Promise.all([
+    agregat(r.dari, r.sampai),
+    agregat(r.pembDari, r.pembSampai),
+    agregat(awalBln, hari),
+    agregat(rLalu.pembDari, rLalu.pembSampai),
+    db.select({ n: sql<number>`count(*)::int` }).from(armada),
+    db.execute(sql`select count(*)::int as n from kelompok_armada`),
+  ]);
+
+  const { tren7, volumeBulanan } = await getTrenPublik(hari);
 
   const rentangSql = sql`${transaksiTimbang.tanggal} >= ${r.dari} and ${transaksiTimbang.tanggal} <= ${r.sampai}`;
   const perKelompok = await db
@@ -103,6 +108,37 @@ export async function getDashboard(periode: Periode = "hari", hari = hariIniWIB(
   }
   const perJam = Array.from({ length: 9 }, (_, i) => 4 + i * 2).map((j) => ({ jam: j, n: ember.get(j) ?? 0 }));
   const puncak = [...perJam].sort((a, b) => b.n - a.n)[0];
+
+  return {
+    hari,
+    periode,
+    rentang: r,
+    bulanLaluAcuan: bulanLalu,
+    kartu: {
+      nettoKg: kini.nettoKg,
+      nettoPembandingKg: lalu.nettoKg,
+      nettoPerubahanPersen: persenPerubahan(kini.nettoKg, lalu.nettoKg),
+      ritase: kini.ritase,
+      kendaraanBertransaksi: kini.kendaraan,
+      rataRitasePerKendaraan: kini.kendaraan > 0 ? kini.ritase / kini.kendaraan : 0,
+      totalArmada: totalArmada[0].n,
+      totalKelompok: (jmlKelompok.rows[0] as { n: number }).n,
+      bulanIniKg: bulanIni.nettoKg,
+      bulanLaluKg: bulanLaluAgg.nettoKg,
+      bulanPerubahanPersen: persenPerubahan(bulanIni.nettoKg, bulanLaluAgg.nettoKg),
+    },
+    tren7,
+    rata7Kg: tren7.reduce((s, x) => s + x.kg, 0) / 7,
+    volumeBulanan,
+    perKelompok,
+    perKecamatan,
+    perJam,
+    puncakJam: puncak && puncak.n > 0 ? puncak.jam : null,
+  };
+}
+
+export async function getDashboard(periode: Periode = "hari", hari = hariIniWIB()) {
+  const [analitik, perangkat] = await Promise.all([getAnalitik(periode, hari), infoPerangkat()]);
 
   // Kendaraan baru: ditambahkan setelah gelombang seed awal (> 1 jam sesudah baris tertua)
   const baru = await db
@@ -139,31 +175,8 @@ export async function getDashboard(periode: Periode = "hari", hari = hariIniWIB(
     .slice(0, 5);
 
   return {
-    hari,
-    periode,
-    rentang: r,
-    bulanLaluAcuan: bulanLalu,
-    kartu: {
-      nettoKg: kini.nettoKg,
-      nettoPembandingKg: lalu.nettoKg,
-      nettoPerubahanPersen: persenPerubahan(kini.nettoKg, lalu.nettoKg),
-      ritase: kini.ritase,
-      kendaraanBertransaksi: kini.kendaraan,
-      rataRitasePerKendaraan: kini.kendaraan > 0 ? kini.ritase / kini.kendaraan : 0,
-      totalArmada: totalArmada[0].n,
-      totalKelompok: (jmlKelompok.rows[0] as { n: number }).n,
-      bulanIniKg: bulanIni.nettoKg,
-      bulanLaluKg: bulanLaluAgg.nettoKg,
-      bulanPerubahanPersen: persenPerubahan(bulanIni.nettoKg, bulanLaluAgg.nettoKg),
-      perangkat,
-    },
-    tren7,
-    rata7Kg: tren7.reduce((s, x) => s + x.kg, 0) / 7,
-    volumeBulanan,
-    perKelompok,
-    perKecamatan,
-    perJam,
-    puncakJam: puncak && puncak.n > 0 ? puncak.jam : null,
+    ...analitik,
+    kartu: { ...analitik.kartu, perangkat },
     kendaraanBaru: baru.map((b) => ({ ...b, kelompokNama: namaKelompok.get(b.kelompokId) ?? "" })),
     aktivitas,
   };
