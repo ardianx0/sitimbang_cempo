@@ -7,7 +7,7 @@ export const NETTO_PERINGATAN_PENGALI_KOSONG = 3;
 /** Batas peringatan bila berat kosong acuan tidak diketahui. */
 export const NETTO_PERINGATAN_TANPA_ACUAN_KG = 20_000;
 
-export const SESSION_COOKIE_NAME = "sitimbang_session";
+export const SESSION_COOKIE_NAME = "sitimbang_neon_session";
 export const SESSION_MAX_AGE_SECONDS = 60 * 60 * 24 * 7; // 7 hari
 export const SESSION_SHORT_SECONDS = 60 * 60 * 8; // 8 jam bila tanpa "Ingat sesi saya"
 export const RATE_LIMIT_MAX = 10; // percobaan login gagal per window
