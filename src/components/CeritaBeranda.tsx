@@ -1,8 +1,81 @@
 "use client";
 
-import { motion, useReducedMotion } from "framer-motion";
+import Image from "next/image";
+import { motion, useReducedMotion, useScroll, useTransform } from "framer-motion";
+import { useRef, type ReactNode } from "react";
 import { Icon } from "./Icon";
 import { useTahapCerita } from "./useTahapCerita";
+
+export function FotoPembuka({ children }: { children: ReactNode }) {
+  const ref = useRef<HTMLElement>(null);
+  const minim = useReducedMotion();
+  const { scrollYProgress } = useScroll({ target: ref, offset: ["start center", "end start"] });
+  const scale = useTransform(scrollYProgress, [0, 1], [1, 1.09]);
+  const y = useTransform(scrollYProgress, [0, 1], [0, 28]);
+  return (
+    <motion.figure ref={ref} style={minim ? undefined : { scale, y }}
+      className="group lg:col-span-6 relative overflow-hidden rounded-3xl shadow-xl ring-1 ring-white/20">
+      {children}
+    </motion.figure>
+  );
+}
+
+export function MasukLayar({ children, className }: { children: ReactNode; className?: string }) {
+  const minim = useReducedMotion();
+  return (
+    <motion.div className={className} initial={false} whileInView={minim ? undefined : { y: [22, 0], opacity: [0.65, 1] }}
+      transition={{ duration: 0.55, ease: "easeOut" }} viewport={{ amount: 0.18, once: true }}>
+      {children}
+    </motion.div>
+  );
+}
+
+const kawasan = [
+  {
+    judul: "Perjalanan dimulai di gerbang",
+    isi: "Truk dari kelurahan, instansi, dan pengangkut umum tiba di tempat pemrosesan akhir (TPA) Putri Cempo. Petugas mencatat asal kendaraan sebelum menimbang muatannya.",
+    foto: "peninjauan", keterangan: "Peninjauan fasilitas TPA Putri Cempo", tanggal: "November 2026",
+  },
+  {
+    judul: "Ke mana sampah dibawa?",
+    isi: "Di kawasan ini juga ada pembangkit listrik tenaga sampah (PLTSa). Hanya sebagian sampah yang memenuhi syarat untuk diolah menjadi bahan bakar. Itu sebabnya berat yang tercatat di gerbang bisa berbeda dari jumlah yang diolah pembangkit.",
+    foto: "kunjungan", keterangan: "Kunjungan ke PLTSa Putri Cempo", tanggal: "April 2025",
+  },
+];
+
+export function KisahKawasan() {
+  const { daftar, visual, urutan } = useTahapCerita();
+  const aktif = kawasan[urutan];
+  return (
+    <div className="cerita-sampah cerita-kawasan">
+      <figure className="visual-cerita" ref={visual}>
+        <div className="relative aspect-[3/2] overflow-hidden rounded-2xl bg-pale-green">
+          <a href={`/aset/${aktif.foto}.jpg`} target="_blank" rel="noopener noreferrer" aria-label={`Buka foto ${aktif.keterangan}`}>
+            {kawasan.map((k, i) => (
+              <Image key={k.foto} src={`/aset/${k.foto}.jpg`} alt={k.keterangan} aria-hidden={i !== urutan} fill
+                sizes="(min-width: 1024px) 560px, 100vw" className={`object-cover motion-safe:transition-all motion-safe:duration-700 ${i === urutan ? "opacity-100" : "opacity-0 scale-105"}`} />
+            ))}
+            <span className="absolute inset-x-0 bottom-0 flex justify-between items-center gap-2 px-4 pb-4 pt-14 text-sm font-semibold text-white bg-gradient-to-t from-black/85 to-transparent">
+              {aktif.keterangan}<Icon name="open_in_new" />
+            </span>
+          </a>
+        </div>
+        <figcaption className="mt-2 text-xs text-light-on-surface-variant">Foto Pemkot Surakarta · {aktif.tanggal}</figcaption>
+      </figure>
+      <ol ref={daftar}>
+        {kawasan.map((k, i) => (
+          <li key={k.foto} aria-current={i === urutan ? "step" : undefined}>
+            <div>
+              <h3 className="text-2xl font-semibold tracking-tight text-deep-forest">{k.judul}</h3>
+              <p className="mt-4 leading-relaxed text-light-on-surface-variant">{k.isi}</p>
+              {i === 1 && <a href="#teknologi" className="mt-5 inline-flex gap-2 items-center font-semibold text-light-secondary hover:underline">Ikuti perjalanan sampah <Icon name="south" /></a>}
+            </div>
+          </li>
+        ))}
+      </ol>
+    </div>
+  );
+}
 
 const langkah = [
   ["badge", "Kenali kendaraan", "Petugas mencari nomor polisi di SiTimbang. Untuk contoh ini, truk dalam keadaan kosong memiliki berat 5.320 kg. Berat kosong disebut tara."],

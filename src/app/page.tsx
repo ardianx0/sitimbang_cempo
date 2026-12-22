@@ -1,10 +1,9 @@
-import { KisahTimbang } from "@/components/CeritaBeranda";
+import { KisahKawasan, KisahTimbang, MasukLayar, FotoPembuka } from "@/components/CeritaBeranda";
 import { PerjalananSampah } from "@/components/PerjalananSampah";
 import { daftarPin } from "@/server/services/pin";
-import type { Metadata } from "next";
 import Image from "next/image";
-import Link from "next/link";
 import { HeaderPublik } from "@/components/HeaderPublik";
+import type { Metadata } from "next";
 import { Icon } from "@/components/Icon";
 import { SITE } from "@/lib/site";
 
@@ -14,9 +13,9 @@ export const metadata: Metadata = {
 };
 
 const FITUR = [
-  ["fact_check", "Jejak audit", "Transaksi tidak dapat dihapus; setiap koreksi mencatat berat lama, berat baru, alasan, dan petugas."],
+  ["fact_check", "Jejak audit", "Setiap koreksi menyimpan berat awal, berat baru, alasan perubahan, dan nama petugas."],
   ["monitoring", "Dashboard operasional", "Tren harian dan bulanan, volume per kelompok armada dan kecamatan, serta puncak kedatangan truk."],
-  ["local_shipping", "Master armada terpadu", "Data seluruh armada pengangkut dalam satu tempat: kelurahan, instansi, dan umum."],
+  ["local_shipping", "Data armada", "Petugas dapat mencari kendaraan berdasarkan kelompok armada dan asal pengangkutan."],
   ["description", "Laporan siap pakai", "Ekspor Excel dan Form Harian dengan susunan menyerupai formulir kertas yang selama ini digunakan."],
 ] as const;
 
@@ -53,13 +52,13 @@ export default async function Beranda() {
                 <Icon name="south" /> Gulir untuk menjelajah
               </a>
             </div>
-            <figure className="group lg:col-span-6 relative overflow-hidden rounded-3xl shadow-xl ring-1 ring-white/20">
+            <FotoPembuka>
               <Image src="/aset/kawasan.jpg" alt="Bangunan biru PLTSa Putri Cempo dan alat berat di area pengolahan sampah dilihat dari udara" width={1200} height={900} sizes="(min-width: 1024px) 530px, 100vw" preload className="motion-safe:transition-transform motion-safe:duration-700 motion-safe:ease-out motion-safe:group-hover:scale-105 motion-safe:group-focus-within:scale-105 w-full object-cover aspect-[4/3]" />
               <figcaption className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/85 to-transparent px-5 pb-5 pt-16">
                 <p className="font-semibold group-hover:text-light-green motion-safe:transition motion-safe:duration-300 motion-safe:group-hover:-translate-y-1">Kawasan PLTSa Putri Cempo</p>
                 <a href="/aset/kawasan.jpg" className="text-xs underline underline-offset-4" target="_blank" rel="noopener noreferrer">Foto Kompas.com · Juli 2023</a>
               </figcaption>
-            </figure>
+            </FotoPembuka>
           </div>
           <Gelombang />
         </section>
@@ -67,8 +66,7 @@ export default async function Beranda() {
         <section id="tentang" className="max-w-6xl mx-auto px-4 sm:px-6 py-16 scroll-mt-28 lg:scroll-mt-20">
           <p className="bab-cerita">01 · Mojosongo, Jebres</p>
           <h2 className="font-headline text-headline-lg mt-3">Tentang TPA Putri Cempo</h2>
-            <p className="font-body text-body-lg text-light-on-surface-variant text-pretty">TPA Putri Cempo adalah tempat pemrosesan akhir sampah Kota Surakarta yang dikelola oleh UPTD TPA Putri Cempo di bawah Dinas Lingkungan Hidup Kota Surakarta. Sampah dari kelurahan, instansi, dan armada umum diangkut dan ditimbang di jembatan timbang sebelum diproses.</p>
-            <p className="font-body text-body-lg text-light-on-surface-variant text-pretty">SiTimbang Cempo menggantikan pencatatan kertas dengan data digital agar jumlah sampah yang masuk dapat dipantau, diaudit, dan dilaporkan dengan cepat.</p>
+          <KisahKawasan />
         </section>
 
         <section id="teknologi" aria-labelledby="judul-teknologi" className="relative py-5 bg-deep-forest text-pure-white scroll-mt-28 lg:scroll-mt-20">
@@ -97,30 +95,31 @@ export default async function Beranda() {
               <a href="#fitur" className="inline-flex items-center gap-1 mt-4 text-light-secondary hover:underline">Langsung ke fitur sistem <Icon name="keyboard_double_arrow_down" /></a>
             </div>
             <KisahTimbang />
-          </div>
-        </section>
-
-        <section id="fitur" className="max-w-6xl mx-auto px-4 sm:px-6 py-16 scroll-mt-16 flex flex-col gap-10">
-          <h2 className="font-headline text-headline-lg">Fitur Sistem</h2>
+            <div id="fitur" className="scroll-mt-32">
+              <p className="bab-cerita">04 · Fitur sistem</p>
+              <h2 className="font-headline text-headline-lg mt-3">Dari satu tiket ke laporan kota</h2>
+              <p className="mt-3 text-light-on-surface-variant">Setiap tiket menambah satu catatan dalam rekap harian. Petugas bisa menelusuri angkanya, dan warga bisa melihat tren sampah di halaman Analitik.</p>
+            </div>
           <ul className="grid sm:grid-cols-2 gap-4">
             {FITUR.map(([ikon, judul, isi]) => (
-              <li key={judul} className="flex items-start gap-4 rounded-xl border border-light-outline-variant bg-light-surface p-5">
+              <li key={judul}><MasukLayar className="h-full flex items-start gap-4 rounded-xl border border-light-outline-variant bg-light-surface p-5">
                 <span className="w-11 h-11 rounded-lg bg-pale-green text-deep-forest inline-flex items-center justify-center shrink-0"><Icon name={ikon} className="text-[24px]" /></span>
                 <div><h3 className="font-title text-title-md">{judul}</h3><p className="font-body text-body-sm text-light-on-surface-variant mt-1">{isi}</p></div>
-              </li>
+              </MasukLayar></li>
             ))}
           </ul>
+          </div>
         </section>
 
-        <section className="px-4 sm:px-6 pb-16">
-          <div className="max-w-6xl mx-auto rounded-2xl bg-deep-forest text-pure-white p-8 sm:p-10 flex flex-col sm:flex-row sm:items-center justify-between gap-6">
+        <section className="px-4 sm:px-6 py-12">
+          <MasukLayar className="max-w-6xl mx-auto rounded-2xl bg-deep-forest text-pure-white p-8 sm:p-10 flex flex-col sm:flex-row sm:items-center justify-between gap-6">
             <div><h2 className="font-headline text-headline-md">Petugas TPA Putri Cempo?</h2><p className="font-body text-body-md text-pure-white/85 mt-1">Masuk dengan akun yang diberikan administrator untuk memulai penimbangan.</p></div>
-            <Link href="/login" className="inline-flex items-center justify-center gap-2 px-5 py-3 rounded bg-pure-white text-deep-forest hover:bg-light-green font-label text-label-lg"><Icon name="login" />Masuk Petugas</Link>
-          </div>
+            <a href="/login" className="inline-flex items-center justify-center gap-2 px-5 py-3 rounded bg-pure-white text-deep-forest hover:bg-light-green font-label text-label-lg"><Icon name="login" />Masuk Petugas</a>
+          </MasukLayar>
         </section>
         <section id="kontak" className="bg-light-surface border-y border-light-outline-variant scroll-mt-28 lg:scroll-mt-20">
           <div className="max-w-6xl mx-auto px-4 sm:px-6 py-14 grid md:grid-cols-2 gap-8 items-center">
-            <div>
+            <MasukLayar>
               <p className="bab-cerita mb-3">05 · Kunjungi kami</p>
               <h2 className="font-headline text-headline-lg">Kontak &amp; Lokasi</h2>
               <h3 className="font-title text-title-md mt-6">{SITE.nama}</h3>
@@ -133,12 +132,12 @@ export default async function Beranda() {
                 <a className="flex items-center gap-3 hover:underline" href="tel:+62271714898"><Icon name="call" />{SITE.telepon}</a>
                 <a className="flex items-center gap-3 hover:underline" href={`mailto:${SITE.email}`}><Icon name="mail" />{SITE.email}</a>
               </address>
-            </div>
-            <div>
+            </MasukLayar>
+            <MasukLayar>
             <iframe title="Peta TPA Putri Cempo Surakarta" loading="lazy" allowFullScreen
               referrerPolicy="no-referrer-when-downgrade" className="w-full h-80 rounded-2xl border border-light-outline-variant"
               src={`https://www.google.com/maps?q=${SITE.lokasi}&z=16&output=embed`} />
-            </div>
+            </MasukLayar>
           </div>
         </section>
       </main>
