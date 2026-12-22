@@ -21,10 +21,29 @@ type ListT = { items: (Hasil & { operatorNama: string })[]; total: number };
 
 const Info = ({ ikon, l, v }: { ikon: string; l: string; v: string | null | undefined }) => (
   <div className="flex items-start gap-2.5">
-    <span className="mt-0.5 w-8 h-8 rounded-lg bg-light-surface-container text-light-on-surface-variant inline-flex items-center justify-center shrink-0"><Icon name={ikon} className="text-[18px]" /></span>
+    <span className="mt-0.5 w-8 h-8 rounded-lg bg-pale-green text-deep-forest inline-flex items-center justify-center shrink-0"><Icon name={ikon} className="text-[18px]" /></span>
     <div className="min-w-0"><dt className="font-label text-label-sm text-light-on-surface-variant">{l}</dt><dd className="font-body text-body-md text-light-on-surface break-words">{v || "—"}</dd></div>
   </div>
 );
+
+function PratinjauTiket({ armadaId }: { armadaId: string }) {
+  const { data, error, reload } = useApi<Pratinjau>(`/api/timbangan/pratinjau${qs({ armadaId })}`);
+  if (error) {
+    return (
+      <div className="sm:col-span-2">
+        <Alert nada="warning" aksi={<button type="button" onClick={reload} className="underline">Coba lagi</button>}>
+          Pratinjau ritase dan tiket belum tersedia.
+        </Alert>
+      </div>
+    );
+  }
+  return (
+    <>
+      <Info ikon="repeat" l="Ritase Hari Ini" v={data ? `Ke-${data.ritaseKe}` : "Memuat…"} />
+      <Info ikon="confirmation_number" l="Nomor Tiket" v={data?.noTiketBerikut ?? "Memuat…"} />
+    </>
+  );
+}
 
 function useSekarang() {
   const [t, setT] = useState<Date | null>(null);
@@ -46,9 +65,8 @@ export default function LoketPage() {
   const [plat, setPlat] = useState("");
   const [mencari, setMencari] = useState(false);
   const [kandidat, setKandidat] = useState<ArmadaDetail[] | null>(null);
-  const [alt, setAlt] = useState("");
+  const [alternatif, setAlternatif] = useState(false);
   const [armada, setArmada] = useState<ArmadaDetail | null>(null);
-  const [pratinjau, setPratinjau] = useState<Pratinjau | null>(null);
   const [paksaManual, setPaksaManual] = useState(false);
   const [brutoManual, setBrutoManual] = useState("");
   const [keterangan, setKeterangan] = useState("");
@@ -68,7 +86,17 @@ export default function LoketPage() {
   const bruto = otomatis ? (tb.bacaan?.kg ?? null) : brutoManual ? Number(brutoManual.replace(/\./g, "")) : null;
   const netto = bruto !== null && tara ? bruto - tara : null;
   const stabil = otomatis ? !!tb.bacaan?.stabil && tb.segar : true;
-  const bisaSimpan = !!armada && bruto !== null && bruto > 0 && stabil && (otomatis || keterangan.trim().length >= 3) && (netto === null || netto > 0);
+  function alasanBelumSiap() {
+    if (!armada) return "Pilih kendaraan terlebih dahulu.";
+    if (otomatis && !tb.segar) return "Menunggu data dari timbangan…";
+    if (otomatis && !stabil) return "Tunggu hingga berat stabil.";
+    if (bruto === null || bruto <= 0) return otomatis ? "Menunggu beban di timbangan." : "Masukkan berat kotor dalam kilogram.";
+    if (netto !== null && netto <= 0) return "Berat kotor harus lebih besar dari berat kosong.";
+    if (!otomatis && keterangan.trim().length < 3) return "Isi keterangan minimal tiga karakter.";
+    return null;
+  }
+  const petunjuk = alasanBelumSiap();
+  const bisaSimpan = !petunjuk;
 
   const keterangan0 = tb.pengaturan.keteranganManual;
   // Isi ulang keterangan bawaan setiap kendaraan baru dipilih.
@@ -85,41 +113,62 @@ export default function LoketPage() {
   }, [armada, modeTimbangan, setTargetSimulasi]);
 
   const reset = useCallback(() => {
-    setPlat(""); setKandidat(null); setAlt(""); setArmada(null); setPratinjau(null); setPaksaManual(false); setBrutoManual("");
-    setGalat(null); setFg({}); setPeringatan(null); setTaraModal(false); setTaraInput(""); setTersimpan(null);
+    setPlat(""); setKandidat(null); setAlternatif(false); setArmada(null); setPaksaManual(false); setBrutoManual("");
+    setGalat(null); setFg({}); setPeringatan(null); setTaraModal(false); setTaraInput(""); setSimpanTara(true); setTersimpan(null);
     setTimeout(() => platRef.current?.focus(), 50);
   }, []);
 
-  async function pilih(a: ArmadaDetail) {
-    setArmada(a); setKandidat(null); setGalat(null); setPaksaManual(false); setBrutoManual("");
-    try { setPratinjau(await apiFetch<Pratinjau>(`/api/timbangan/pratinjau${qs({ armadaId: a.id })}`)); } catch { setPratinjau(null); }
-    setTimeout(() => brutoRef.current?.focus(), 80);
+  function pilih(a: ArmadaDetail) {
+    setArmada(a);
+    setKandidat(null);
+    setGalat(null);
+    setPaksaManual(false);
+    setBrutoManual("");
+    if (window.matchMedia("(min-width: 1024px)").matches) {
+      requestAnimationFrame(() => brutoRef.current?.focus({ preventScroll: true }));
+    }
   }
 
-  async function cari(e?: FormEvent) {
-    e?.preventDefault();
-    setGalat(null); setArmada(null); setKandidat(null);
-    if (!normalizeNoPol(plat)) { setGalat("Masukkan nomor polisi terlebih dahulu."); return; }
+  function ubahPencarian(mode: boolean) {
+    if (mode !== alternatif) {
+      setAlternatif(mode);
+      setPlat("");
+      setGalat(null);
+      setKandidat(null);
+    }
+    platRef.current?.focus();
+  }
+
+  async function cari(e: FormEvent) {
+    e.preventDefault();
+    if (mencari || armada) return;
+    setGalat(null);
+    setKandidat(null);
+    if (alternatif ? plat.trim().length < 2 : !normalizeNoPol(plat)) {
+      setGalat(alternatif ? "Masukkan minimal dua karakter." : "Masukkan nomor polisi terlebih dahulu.");
+      platRef.current?.focus();
+      return;
+    }
     setMencari(true);
     try {
-      const r = await apiFetch<{ hasil: ArmadaDetail[] }>(`/api/armada/cari${qs({ plat })}`);
-      const h = r.hasil;
-      if (h.length === 0) { setKandidat([]); return; }
-      setKandidat(h);
-      if (h.length === 1) await pilih(h[0]);
-    } catch (err) { setGalat(err instanceof ApiError ? err.message : "Gagal memuat data kendaraan."); }
-    finally { setMencari(false); }
+      const query = alternatif ? { q: plat.trim() } : { plat };
+      const { hasil } = await apiFetch<{ hasil: ArmadaDetail[] }>(`/api/armada/cari${qs(query)}`);
+      if (!alternatif && hasil.length === 1) pilih(hasil[0]);
+      else setKandidat(hasil);
+    } catch (err) {
+      setGalat(err instanceof ApiError ? err.message : "Gagal memuat data kendaraan.");
+    } finally {
+      setMencari(false);
+    }
   }
 
-  async function cariAlt(e: FormEvent) {
-    e.preventDefault();
-    if (alt.trim().length < 2) return;
-    try { setKandidat((await apiFetch<{ hasil: ArmadaDetail[] }>(`/api/armada/cari${qs({ q: alt })}`)).hasil); }
-    catch (err) { setGalat(err instanceof ApiError ? err.message : "Pencarian gagal."); }
+  function batalTara() {
+    setTaraModal(false);
+    setTaraInput("");
   }
 
   async function simpan(opsi: { konfirmasi?: boolean; taraBaru?: number } = {}) {
-    if (!armada || bruto === null) return;
+    if (!armada || bruto === null || menyimpan || !bisaSimpan) return;
     setMenyimpan(true); setGalat(null); setFg({});
     try {
       const t = await apiFetch<Hasil>("/api/transaksi", {
@@ -155,92 +204,91 @@ export default function LoketPage() {
   const statusLencana = tb.status === "terhubung"
     ? <StatusBadge nada="success" titikStatus>{tb.pengaturan.mode === "simulasi" ? "Timbangan: Simulasi" : "Timbangan Terhubung"}</StatusBadge>
     : tb.status === "menghubungkan" ? <StatusBadge nada="info" titikStatus>Menghubungkan…</StatusBadge>
-    : <StatusBadge nada="warning" titikStatus>Timbangan Belum Terhubung · Input Manual</StatusBadge>;
+    : <StatusBadge nada="warning" titikStatus>Timbangan Belum Terhubung</StatusBadge>;
 
   return (
     <>
       <PageHeader
         judul="Loket Penimbangan"
-        deskripsi="Masukkan nomor polisi, periksa data kendaraan, lalu simpan berat."
-        aksi={<Link href="/pengaturan-akun#timbangan" title="Cek koneksi timbangan" className="inline-flex">{statusLencana}</Link>}
+        deskripsi="Cari kendaraan, periksa berat muatan, lalu simpan transaksi."
+        aksi={<Link href="/pengaturan-akun#timbangan" title="Cek koneksi timbangan" className="inline-flex items-center gap-2 rounded-lg border border-light-outline-variant bg-light-surface px-3 py-2 hover:bg-pale-green">{statusLencana}<Icon name="settings" className="text-[18px]" /></Link>}
       />
 
-      {/* Langkah */}
-      <ol className="flex flex-wrap items-center gap-2 no-print" aria-label="Langkah penimbangan">
-        {[["1", "Nomor polisi", !armada], ["2", "Periksa data kendaraan", false], ["3", "Berat & simpan", !!armada]].map(([n, t, on]) => (
-          <li key={n as string} className="flex items-center gap-2">
-            <span className={`w-6 h-6 rounded-full inline-flex items-center justify-center font-label text-label-sm ${on ? "bg-light-primary text-light-on-primary" : "bg-light-surface-container text-light-on-surface-variant"}`}>{n}</span>
-            <span className={`font-label text-label-md ${on ? "text-light-on-surface" : "text-light-on-surface-variant"}`}>{t}</span>
-            {n !== "3" && <Icon name="chevron_right" className="text-[16px] text-light-outline" />}
-          </li>
-        ))}
-      </ol>
-
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-4">
-        <div className="lg:col-span-7 flex flex-col gap-4">
-          <section className="bg-light-surface border border-light-outline-variant rounded-lg p-5 flex flex-col gap-4" aria-label="Nomor polisi">
-            <h2 className="font-title text-title-md text-light-on-surface">Nomor Polisi Kendaraan</h2>
-            <form onSubmit={cari} className="flex flex-col sm:flex-row gap-3">
-              <div className="flex-1">
-                <Field label="Ketik nomor polisi" htmlFor="plat" bantuan="Spasi dan huruf besar/kecil diabaikan. Tekan Enter untuk mencari.">
-                  <input ref={platRef} id="plat" value={plat} onChange={(e) => setPlat(e.target.value.toUpperCase())} placeholder="AD 8421 XA" autoComplete="off" disabled={!!armada}
-                    className="w-full px-4 py-3 rounded border border-light-outline-variant bg-light-surface text-light-on-surface font-mono text-[22px] tracking-wider placeholder:text-light-outline focus:border-light-primary focus:ring-1 focus:ring-light-primary disabled:bg-light-surface-container" />
-                </Field>
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-5">
+        <div className="lg:col-span-7 min-w-0 flex flex-col gap-4">
+          {!armada && (
+            <section className="bg-light-surface border border-light-outline-variant rounded-2xl p-4 sm:p-6 flex flex-col gap-5 shadow-sm" aria-label="Nomor polisi">
+              <h2 className="flex items-center gap-3 font-title text-title-md">
+                <span className="grid place-items-center size-9 rounded-xl bg-pale-green text-deep-forest"><Icon name="local_shipping" /></span>
+                Cari kendaraan
+              </h2>
+              <div role="group" aria-label="Cari berdasarkan" className="grid grid-cols-2 gap-1 bg-light-surface-container-low rounded-xl p-1">
+                {["Nomor polisi", "Rute atau sopir"].map((nama, i) => (
+                  <button key={nama} type="button" disabled={mencari} aria-pressed={alternatif === (i === 1)}
+                    onClick={() => ubahPencarian(i === 1)}
+                    className="py-2.5 rounded-lg text-label-md text-light-on-surface-variant transition-colors hover:text-deep-forest aria-pressed:bg-light-surface aria-pressed:text-deep-forest aria-pressed:shadow-sm">
+                    {nama}
+                  </button>
+                ))}
               </div>
-              <div className="sm:pt-6">
-                {armada ? <Button variant="secondary" icon="swap_horiz" onClick={reset} className="h-[52px]">Ganti Kendaraan</Button>
-                  : <Button type="submit" icon="search" loading={mencari} className="h-[52px]">Cari Kendaraan</Button>}
-              </div>
-            </form>
-            {galat && !armada && <Alert nada="error">{galat}</Alert>}
-
-            {kandidat && kandidat.length === 0 && (
-              <div className="flex flex-col gap-3">
-                <Alert nada="warning">Nomor polisi <b className="font-mono">{normalizeNoPol(plat)}</b> tidak ditemukan. Periksa pengetikan, atau cari berdasarkan nama rute / sopir / kelurahan (mis. armada tanpa plat).</Alert>
-                <form onSubmit={cariAlt} className="flex gap-2">
-                  <Input aria-label="Cari nama rute atau sopir" placeholder="Nama rute / sopir / kelurahan" value={alt} onChange={(e) => setAlt(e.target.value)} />
-                  <Button type="submit" variant="secondary" icon="search">Cari</Button>
-                </form>
-              </div>
-            )}
-            {kandidat && kandidat.length > 0 && !armada && (
-              <div className="flex flex-col gap-2">
-                {kandidat.length > 1 && <Alert nada="info">Ada {kandidat.length} kendaraan yang cocok. Pilih yang sesuai.</Alert>}
-                <ul className="flex flex-col divide-y divide-light-outline-variant border border-light-outline-variant rounded-lg overflow-hidden">
-                  {kandidat.map((a) => (
-                    <li key={a.id}>
-                      <button type="button" onClick={() => pilih(a)} className="w-full text-left px-3.5 py-2.5 hover:bg-light-surface-container-low flex items-center justify-between gap-3">
-                        <div className="min-w-0"><p className="font-mono text-mono-md">{a.noPol ?? "Tanpa plat"}</p><p className="font-body text-body-sm text-light-on-surface-variant truncate">{[a.kelompokNama, a.kecamatanNama, a.kelurahanAsal ?? a.namaRute, a.sopir].filter(Boolean).join(" · ")}</p></div>
-                        <Icon name="chevron_right" className="text-[18px] text-light-on-surface-variant" />
-                      </button>
-                    </li>
-                  ))}
-                </ul>
-              </div>
-            )}
-          </section>
+              <form onSubmit={cari}>
+                <label htmlFor="plat" className="block text-label-md mb-2">{alternatif ? "Nama rute, sopir, atau kelurahan" : "Ketik nomor polisi"}</label>
+                <div className="flex flex-col sm:flex-row lg:flex-col xl:flex-row gap-2">
+                  <input ref={platRef} id="plat" value={plat} onChange={(e) => {
+                    setPlat(alternatif ? e.target.value : e.target.value.toUpperCase());
+                    setKandidat(null);
+                    setGalat(null);
+                  }} placeholder={alternatif ? "Contoh: Mojosongo" : "AD 8421 XA"} autoComplete="off" readOnly={mencari} aria-describedby="bantuan-cari"
+                    className={`w-full min-w-0 h-14 px-4 rounded-xl border border-light-outline-variant bg-light-surface placeholder:text-light-outline focus:border-light-primary focus:ring-2 focus:ring-light-primary/20 ${alternatif ? "text-base" : "font-mono text-[22px] tracking-wider"}`} />
+                  <Button type="submit" icon="search" loading={mencari} className="h-14 shrink-0 rounded-xl">Cari Kendaraan</Button>
+                </div>
+                <p id="bantuan-cari" className="text-body-sm text-light-on-surface-variant mt-2">{alternatif ? "Ketik minimal dua karakter lalu pilih kendaraan dari daftar." : "Nomor polisi boleh tanpa spasi. Tekan Enter untuk mencari."}</p>
+              </form>
+              {galat && <Alert nada="error">{galat}</Alert>}
+              {kandidat?.length === 0 && (
+                <Alert nada="warning">
+                  Kendaraan tidak ditemukan. {alternatif ? "Coba nama lain." : <button type="button" className="underline" onClick={() => ubahPencarian(true)}>Cari lewat rute atau sopir</button>}
+                </Alert>
+              )}
+              {kandidat && kandidat.length > 0 && (
+                <div className="flex flex-col gap-2">
+                  {kandidat.length > 1 && <Alert nada="info">Ada {kandidat.length} kendaraan yang cocok. Pilih yang sesuai.</Alert>}
+                  <ul className="flex flex-col divide-y divide-light-outline-variant border border-light-outline-variant rounded-lg overflow-hidden">
+                    {kandidat.map((a) => (
+                      <li key={a.id}>
+                        <button type="button" onClick={() => pilih(a)} className="w-full text-left px-3.5 py-2.5 hover:bg-light-surface-container-low flex items-center justify-between gap-3">
+                          <div className="min-w-0"><p className="font-mono text-mono-md">{a.noPol ?? "Tanpa plat"}</p><p className="font-body text-body-sm text-light-on-surface-variant break-words">{[a.kelompokNama, a.kecamatanNama, a.kelurahanAsal ?? a.namaRute, a.sopir].filter(Boolean).join(" · ")}</p></div>
+                          <Icon name="chevron_right" className="text-[18px] text-light-on-surface-variant" />
+                        </button>
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              )}
+            </section>
+          )}
 
           {armada && (
-            <section className="bg-light-surface border border-light-outline-variant rounded-lg p-5 flex flex-col gap-4" aria-label="Data kendaraan">
+            <section className="bg-light-surface border border-light-outline-variant rounded-2xl shadow-sm p-4 sm:p-6 flex flex-col gap-5" aria-label="Data kendaraan">
               <div className="flex flex-wrap items-center justify-between gap-2">
-                <div className="flex items-center gap-2.5">
+                <div className="flex flex-col gap-1">
                   <h2 className="font-title text-title-md text-light-on-surface">Data Kendaraan</h2>
-                  <span className="font-mono text-mono-lg text-deep-forest">{armada.noPol ?? "Tanpa plat"}</span>
+                  <span className="font-mono text-2xl font-semibold tracking-wide text-deep-forest">{armada.noPol ?? armada.namaRute ?? "Tanpa plat"}</span>
                 </div>
-                <div className="flex gap-2">
+                <Button variant="secondary" icon="swap_horiz" disabled={menyimpan} onClick={reset} className="rounded-lg">Ganti Kendaraan</Button>
+              </div>
+              <div className="flex flex-wrap gap-2 empty:hidden">
                   {armada.status === "PERAWATAN" && <StatusBadge nada="warning">Perawatan</StatusBadge>}
                   {armada.perluVerifikasi && <StatusBadge nada="warning">Perlu verifikasi</StatusBadge>}
-                </div>
               </div>
-              <dl className="grid grid-cols-1 sm:grid-cols-2 gap-x-6 gap-y-4">
+              <dl className="grid grid-cols-1 sm:grid-cols-2 gap-x-4 gap-y-5 border-t border-light-outline-variant pt-5">
                 <Info ikon="location_on" l="Asal" v={[armada.kelurahanAsal ?? armada.namaRute, armada.kecamatanNama].filter(Boolean).join(", ")} />
                 <Info ikon="schedule" l="Waktu Masuk" v={sekarang ? formatWaktuWIB(sekarang) : ""} />
                 <Info ikon="person" l="Nama Sopir" v={armada.sopir} />
                 <Info ikon="scale" l="Berat Kosong (tara)" v={armada.beratKosongKg ? formatBerat(armada.beratKosongKg) : "Belum terdata"} />
                 <Info ikon="local_shipping" l="Jenis Kendaraan" v={armada.jenisNama} />
                 <Info ikon="groups" l="Kelompok Armada" v={armada.kelompokNama} />
-                <Info ikon="repeat" l="Ritase Hari Ini" v={pratinjau ? `Ke-${pratinjau.ritaseKe}` : null} />
-                <Info ikon="confirmation_number" l="Nomor Tiket" v={pratinjau?.noTiketBerikut} />
+                <PratinjauTiket key={armada.id} armadaId={armada.id} />
               </dl>
               {!armada.beratKosongKg && <Alert nada="warning">Berat kosong kendaraan ini belum terdata. Anda akan diminta mengisinya saat menyimpan.</Alert>}
               {armada.perluVerifikasi && armada.catatanVerifikasi?.length ? <Alert nada="warning">Catatan verifikasi data: {armada.catatanVerifikasi.join("; ")}</Alert> : null}
@@ -248,75 +296,80 @@ export default function LoketPage() {
           )}
         </div>
 
-        <div className="lg:col-span-5">
-          <section className="bg-light-surface border border-light-outline-variant rounded-lg p-5 flex flex-col gap-4 lg:sticky lg:top-20" aria-label="Penimbangan">
-            <div className="flex items-center justify-between gap-2">
-              <h2 className="font-title text-title-md text-light-on-surface">Berat</h2>
-              {armada && (otomatis
-                ? <StatusBadge nada={!tb.segar ? "warning" : tb.bacaan?.stabil ? "success" : "info"} titikStatus>{!tb.segar ? "Menunggu data…" : tb.bacaan?.stabil ? "Stabil" : "Belum stabil"}</StatusBadge>
-                : <StatusBadge nada="warning">Input Manual</StatusBadge>)}
-            </div>
-
-            {!armada ? (
-              <div className="rounded-lg border border-dashed border-light-outline p-6 text-center">
-                <Icon name="monitor_weight" className="text-[32px] text-light-outline" />
-                <p className="font-body text-body-sm text-light-on-surface-variant mt-2">Cari kendaraan terlebih dahulu. {tb.status === "terhubung" ? "Berat akan terbaca otomatis dari timbangan." : "Timbangan belum terhubung — berat diisi manual oleh operator."}</p>
+        <div className="lg:col-span-5 min-w-0">
+          <section className="rounded-2xl bg-light-surface shadow-sm border border-light-outline-variant overflow-hidden" aria-label="Penimbangan">
+            <div className="bg-gradient-to-br from-deep-forest to-[#073b30] text-white p-5 sm:p-6">
+              <div className="flex items-center justify-between gap-2 flex-wrap">
+                <h2 className="font-title text-title-md flex items-center gap-2"><Icon name="scale" />Penimbangan</h2>
+                {!armada ? <span className="text-xs rounded-full bg-white/10 px-3 py-1">Menunggu kendaraan</span>
+                  : otomatis ? <StatusBadge nada={!tb.segar ? "warning" : tb.bacaan?.stabil ? "success" : "info"} titikStatus>{!tb.segar ? "Menunggu data…" : tb.bacaan?.stabil ? "Stabil" : "Belum stabil"}</StatusBadge>
+                  : <StatusBadge nada="warning">Input Manual</StatusBadge>}
               </div>
-            ) : (
-              <>
-                {!otomatis && (
-                  <Alert nada="warning" aksi={tb.status !== "terhubung" ? <Link href="/pengaturan-akun#timbangan" className="underline font-label text-label-sm whitespace-nowrap">Cek koneksi</Link> : <button type="button" className="underline font-label text-label-sm" onClick={() => setPaksaManual(false)}>Pakai timbangan</button>}>
-                    {tb.status === "terhubung" ? "Mode input manual dipilih." : tb.status === "tidak_didukung" ? "Browser tidak mendukung RS232 (gunakan Chrome/Edge). Berat diisi manual." : "Timbangan belum terhubung. Isi berat kotor dari indikator secara manual."}
-                  </Alert>
-                )}
-
-                <div className="rounded-lg bg-pale-green border border-light-green p-5 flex flex-col items-center gap-1" aria-live="polite">
-                  <span className="font-label text-label-sm text-light-on-surface-variant">Berat Kotor (bruto)</span>
-                  {otomatis ? (
-                    <span className="font-display text-display-lg text-deep-forest tabular-nums">{tb.bacaan ? formatBerat(tb.bacaan.kg) : "— kg"}</span>
-                  ) : (
-                    <div className="flex items-baseline gap-2 w-full max-w-[260px]">
-                      <input ref={brutoRef} id="bruto" aria-label="Berat kotor (kg)" inputMode="numeric" value={brutoManual} onChange={(e) => setBrutoManual(e.target.value.replace(/[^\d]/g, ""))}
-                        onKeyDown={(e) => e.key === "Enter" && bisaSimpan && simpan()} placeholder="0"
-                        className="w-full text-center font-display text-display-lg text-deep-forest tabular-nums bg-pure-white border border-light-outline-variant rounded px-2 py-1 focus:border-light-primary focus:ring-1 focus:ring-light-primary" />
-                      <span className="font-title text-title-md text-light-on-surface-variant">kg</span>
-                    </div>
+              <dl className="mt-6">
+                <dt className="text-sm text-light-green"><span className="sr-only">= </span>Berat Netto</dt>
+                <dd className={`mt-1 text-[clamp(2rem,3.6vw,3.25rem)] font-semibold leading-tight tracking-tight tabular-nums break-words ${netto !== null && netto <= 0 ? "text-red-200" : ""}`}>
+                  {armada && netto !== null && (!otomatis || tb.segar) ? formatBerat(netto) : "— kg"}
+                </dd>
+                <div className="mt-5 grid grid-cols-2 gap-3 border-t border-white/20 pt-4">
+                  <div>
+                    <dt className="text-xs text-white/80">Berat kotor</dt>
+                    <dd className="mt-1 font-mono text-lg tabular-nums break-words">{armada && bruto !== null && (!otomatis || tb.segar) ? formatBerat(bruto) : "—"}</dd>
+                  </div>
+                  <div className="border-l border-white/20 pl-4">
+                    <dt className="text-xs text-white/80">Berat kosong</dt>
+                    <dd className="mt-1 font-mono text-lg tabular-nums">{tara ? formatBerat(tara) : armada ? "Belum ada" : "—"}</dd>
+                  </div>
+                </div>
+              </dl>
+            </div>
+            <div className="p-4 sm:p-5 flex flex-col gap-4">
+              {!armada ? (
+                <p className="flex gap-3 items-start text-body-sm text-light-on-surface-variant">
+                  <Icon name={otomatis ? "sensors" : "edit_note"} className="text-light-secondary text-[22px] shrink-0" />
+                  {otomatis ? "Pilih kendaraan untuk membaca berat kotor dari timbangan." : "Setelah memilih kendaraan, masukkan berat kotor dari indikator timbangan secara manual."}
+                </p>
+              ) : (
+                <>
+                  {!otomatis && (
+                    <>
+                      <div>
+                        <label htmlFor="bruto" className="block text-label-md mb-2">Berat kotor (bruto)</label>
+                        <div className="relative">
+                          <input ref={brutoRef} id="bruto" aria-label="Berat kotor (kg)" inputMode="numeric" autoComplete="off" value={brutoManual}
+                            onChange={(e) => setBrutoManual(e.target.value.replace(/[^0-9]/g, ""))}
+                            onKeyDown={(e) => { if (e.key === "Enter" && !e.repeat && bisaSimpan) void simpan(); }}
+                            placeholder="0" disabled={menyimpan}
+                            className="h-14 w-full text-2xl font-semibold tabular-nums rounded-xl pl-4 pr-12 border border-light-outline-variant focus:border-light-primary focus:ring-2 focus:ring-light-primary/20" />
+                          <span className="absolute right-4 top-1/2 -translate-y-1/2 text-light-on-surface-variant">kg</span>
+                        </div>
+                      </div>
+                      <Field label="Keterangan" wajib htmlFor="ket" galat={fg.keterangan}>
+                        <Input id="ket" value={keterangan} disabled={menyimpan} placeholder="Alasan input manual" onChange={(e) => setKeterangan(e.target.value)} />
+                      </Field>
+                    </>
                   )}
-                </div>
-
-                <dl className="grid grid-cols-[1fr_auto] gap-y-2 font-body text-body-md">
-                  <dt className="text-light-on-surface-variant">Berat Kotor</dt><dd className="font-mono text-mono-md text-right tabular-nums">{bruto !== null ? formatBerat(bruto) : "—"}</dd>
-                  <dt className="text-light-on-surface-variant">− Berat Kosong</dt><dd className="font-mono text-mono-md text-right tabular-nums">{tara ? formatBerat(tara) : "belum terdata"}</dd>
-                  <dt className="font-title text-title-md text-light-on-surface border-t border-light-outline-variant pt-2">= Berat Netto</dt>
-                  <dd className={`font-headline text-headline-md text-right tabular-nums border-t border-light-outline-variant pt-2 ${netto !== null && netto <= 0 ? "text-error" : "text-deep-forest"}`}>{netto !== null ? formatBerat(netto) : "—"}</dd>
-                </dl>
-                {netto !== null && netto <= 0 && <Alert nada="error">Berat kotor harus lebih besar dari berat kosong.</Alert>}
-
-                {!otomatis && (
-                  <Field label="Keterangan" wajib htmlFor="ket" galat={fg.keterangan} bantuan="Bawaan dari Pengaturan Akun; dapat diubah per transaksi.">
-                    <Input id="ket" value={keterangan} onChange={(e) => setKeterangan(e.target.value)} />
-                  </Field>
-                )}
-                {galat && <Alert nada="error">{galat}</Alert>}
-
-                <div className="flex flex-col gap-2">
-                  <Button icon="save" onClick={() => simpan()} loading={menyimpan} disabled={!bisaSimpan} className="h-11">Simpan Transaksi</Button>
-                  {otomatis && !tb.segar && <p className="font-body text-body-sm text-warning">Menunggu data dari timbangan…</p>}
-                  {otomatis && tb.segar && !tb.bacaan?.stabil && <p className="font-body text-body-sm text-light-on-surface-variant">Tunggu angka stabil sebelum menyimpan.</p>}
-                  {otomatis && <button type="button" onClick={() => setPaksaManual(true)} className="self-start font-label text-label-sm text-light-on-surface-variant underline">Input berat secara manual</button>}
-                </div>
-              </>
-            )}
+                  {petunjuk && <p role="status" className={`text-body-sm ${netto !== null && netto <= 0 ? "text-error" : "text-light-on-surface-variant"}`}>{petunjuk}</p>}
+                  {galat && <Alert nada="error">{galat}</Alert>}
+                  <Button icon="save" onClick={() => simpan()} loading={menyimpan} disabled={!bisaSimpan} className="h-12 rounded-xl">Simpan Transaksi</Button>
+                  <div className="flex justify-center text-label-md text-light-secondary">
+                    {tb.status === "terhubung"
+                      ? <button type="button" disabled={menyimpan} onClick={() => setPaksaManual(!paksaManual)} className="hover:underline">{otomatis ? "Input berat secara manual" : "Pakai timbangan"}</button>
+                      : <Link href="/pengaturan-akun#timbangan" className="flex items-center gap-2 hover:underline"><Icon name="usb" />Cek koneksi timbangan</Link>}
+                  </div>
+                </>
+              )}
+            </div>
           </section>
         </div>
       </div>
 
-      <section className="bg-light-surface border border-light-outline-variant rounded-lg overflow-hidden" aria-label="Transaksi hari ini">
-        <header className="px-5 py-4 border-b border-light-outline-variant flex items-center justify-between">
+      <section className="bg-light-surface border border-light-outline-variant rounded-2xl shadow-sm overflow-hidden" aria-label="Transaksi hari ini">
+        <header className="px-5 py-4 border-b border-light-outline-variant flex flex-wrap gap-2 items-center">
           <h2 className="font-title text-title-md text-light-on-surface">Transaksi Hari Ini</h2>
           <span className="font-label text-label-sm text-light-on-surface-variant">{hariIni.data ? `${hariIni.data.total} ritase` : ""}</span>
+          <Link href="/data-penimbangan" className="ml-auto text-label-md text-light-secondary hover:underline inline-flex items-center gap-1">Lihat semua <Icon name="arrow_forward" /></Link>
         </header>
-        <DataTable kolom={kolom} baris={hariIni.data?.items} rowKey={(r) => r.id} loading={hariIni.loading} error={hariIni.error?.message} onRetry={hariIni.reload} />
+        <DataTable kosong={<p className="py-7 text-center text-body-sm text-light-on-surface-variant">Belum ada transaksi hari ini. Hasil timbang yang disimpan akan tampil di sini.</p>} kolom={kolom} baris={hariIni.data?.items} rowKey={(r) => r.id} loading={hariIni.loading} error={hariIni.error?.message} onRetry={hariIni.reload} />
       </section>
 
       {/* Popup: data tersimpan → kembali ke input nomor polisi */}
@@ -342,15 +395,16 @@ export default function LoketPage() {
       </Modal>
 
       {/* Popup: berat kosong belum terdata */}
-      <Modal buka={taraModal} onTutup={() => setTaraModal(false)} judul="Berat kosong belum terdata" deskripsi="Berat netto dihitung dari berat kotor dikurangi berat kosong kendaraan." lebar="max-w-md">
+      <Modal buka={taraModal} onTutup={batalTara} judul="Berat kosong belum terdata" deskripsi="Berat netto dihitung dari berat kotor dikurangi berat kosong kendaraan." lebar="max-w-md">
         <div className="flex flex-col gap-4">
           <Alert nada="warning">Kendaraan <b className="font-mono">{armada?.noPol ?? "tanpa plat"}</b> belum memiliki data berat kosong. Masukkan berat kosong (kg) untuk melanjutkan.</Alert>
           <Field label="Berat Kosong (kg)" wajib htmlFor="tara" galat={fg.beratKosongKg}><Input id="tara" inputMode="numeric" autoFocus value={taraInput} onChange={(e) => setTaraInput(e.target.value.replace(/[^\d]/g, ""))} className="font-mono text-mono-md" /></Field>
+          {taraInput && <p role="status" className="text-body-sm">{petunjuk ?? (netto !== null && `Berat netto: ${formatBerat(netto)}`)}</p>}
           <label className="flex items-center gap-2 cursor-pointer"><input type="checkbox" checked={simpanTara} onChange={(e) => setSimpanTara(e.target.checked)} className="w-4 h-4 accent-light-secondary" /><span className="font-body text-body-sm">Simpan ke data kendaraan (berlaku untuk penimbangan berikutnya)</span></label>
           {galat && <Alert nada="error">{galat}</Alert>}
           <div className="flex justify-end gap-2.5">
-            <Button variant="secondary" onClick={() => setTaraModal(false)}>Batal</Button>
-            <Button icon="save" loading={menyimpan} disabled={!taraInput || Number(taraInput) <= 0} onClick={() => simpan({ taraBaru: Number(taraInput) })}>Lanjutkan Simpan</Button>
+            <Button variant="secondary" onClick={batalTara}>Batal</Button>
+            <Button icon="save" loading={menyimpan} disabled={!bisaSimpan || !taraInput || Number(taraInput) <= 0} onClick={() => simpan({ taraBaru: Number(taraInput) })}>Lanjutkan Simpan</Button>
           </div>
         </div>
       </Modal>
