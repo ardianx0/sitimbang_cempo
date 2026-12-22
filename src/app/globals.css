@@ -129,3 +129,61 @@
   from { transform: translateX(-14%); }
   to { transform: translateX(14%); }
 }
+
+.cerita-sampah {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-items: start;
+  margin-top: 2rem;
+}
+.visual-cerita {
+  position: sticky;
+  top: 6rem;
+  z-index: 2;
+  background: #14532d;
+  padding-block: 0.75rem;
+}
+.visual-cerita > div {
+  max-width: min(100%, 47svh);
+  margin-inline: auto;
+}
+.cerita-sampah li {
+  display: grid;
+  align-content: center;
+  min-height: 52svh;
+  padding-block: 2.5rem;
+  border-bottom: 1px solid rgb(255 255 255 / 16%);
+}
+.cerita-sampah li:last-child { border: none; }
+@media (min-width: 1024px) {
+  .cerita-sampah {
+    grid-template-columns: 1.55fr 1fr;
+    gap: 4rem;
+  }
+  .visual-cerita {
+    top: max(5rem, calc(50svh - 11rem));
+  }
+  .visual-cerita > div { max-width: min(100%, 100svh); }
+  .cerita-sampah li { min-height: 72svh; }
+}
+@media (max-height: 540px) and (max-width: 1023px) {
+  .cerita-sampah { grid-template-columns: 1fr 1fr; gap: 1.5rem; }
+  .visual-cerita > div { max-width: min(100%, 74svh); }
+  .visual-cerita figcaption { font-size: 10px; }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .cerita-sampah li > div { transition: opacity 350ms, transform 450ms; }
+  .cerita-sampah li:not([aria-current]) > div { opacity: .7; transform: translateY(10px); }
+  @supports (animation-timeline: scroll()) {
+    .progres-beranda {
+      position: absolute;
+      inset: auto 0 -2px;
+      height: 3px;
+      background: #37ac70;
+      transform-origin: left;
+      animation: progres linear both;
+      animation-timeline: scroll(root);
+    }
+  }
+}
+@keyframes progres { from { transform: scaleX(0); } to { transform: scaleX(1); } }
