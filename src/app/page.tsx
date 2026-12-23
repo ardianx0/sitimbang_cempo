@@ -82,10 +82,12 @@ export default async function Beranda() {
                 ["1985", "TPA Putri Cempo didirikan di dekat situs Makam Putri Cempo di Mojosongo."],
                 ["1986", "TPA mulai menerima sampah dari Kota Surakarta."],
                 ["2023", "Pembangkit Listrik Tenaga Sampah (PLTSa) Putri Cempo resmi beroperasi dengan daya awal 5 megawatt."],
-              ].map(([tahun, peristiwa]) => (
-                <li key={tahun} className="border-l-2 md:border-l-0 md:border-t-2 border-brand-green pl-4 md:pl-0 md:pt-4">
-                  <time className="font-display text-2xl font-bold text-deep-forest">{tahun}</time>
-                  <p className="mt-2 text-body-md">{peristiwa}</p>
+              ].map(([tahun, peristiwa], indeks) => (
+                <li key={tahun}>
+                  <MasukLayar delay={indeks * 0.15} className="border-l-2 md:border-l-0 md:border-t-2 border-brand-green pl-4 md:pl-0 md:pt-4">
+                    <time className="font-display text-2xl font-bold text-deep-forest">{tahun}</time>
+                    <p className="mt-2 text-body-md">{peristiwa}</p>
+                  </MasukLayar>
                 </li>
               ))}
             </ol>

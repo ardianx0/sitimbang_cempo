@@ -20,11 +20,11 @@ export function FotoPembuka({ children }: { children: ReactNode }) {
   );
 }
 
-export function MasukLayar({ children, className }: { children: ReactNode; className?: string }) {
+export function MasukLayar({ children, className, delay = 0 }: { children: ReactNode; className?: string; delay?: number }) {
   const minim = useReducedMotion();
   return (
     <motion.div className={className} initial={false} whileInView={minim ? undefined : { y: [22, 0], opacity: [0.65, 1] }}
-      transition={{ duration: 0.55, ease: "easeOut" }} viewport={{ amount: 0.18, once: true }}>
+      transition={{ delay, duration: 0.55, ease: "easeOut" }} viewport={{ amount: 0.18, once: true }}>
       {children}
     </motion.div>
   );
