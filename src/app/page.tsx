@@ -69,6 +69,33 @@ export default async function Beranda() {
         <section id="tentang" className="max-w-6xl mx-auto px-4 sm:px-6 py-16 scroll-mt-28 lg:scroll-mt-20">
           <p className="bab-cerita">01 · Mojosongo, Jebres</p>
           <h2 className="font-headline text-headline-lg mt-3">Tentang TPA Putri Cempo</h2>
+          <p className="mt-3 max-w-3xl text-body-lg text-pretty">
+            Tempat Pemrosesan Akhir (TPA) Putri Cempo berada di Kelurahan Mojosongo,
+            Kecamatan Jebres, Kota Surakarta. Di sini, petugas menimbang setiap truk
+            saat masuk dan keluar. Selisih kedua hasil timbang menunjukkan berat
+            sampah yang diturunkan.
+          </p>
+          <div className="mt-8 rounded-2xl bg-light-surface p-6 sm:p-8">
+            <h3 className="font-headline text-headline-md">Sejarah singkat Putri Cempo</h3>
+            <ol className="mt-5 grid gap-6 md:grid-cols-3">
+              {[
+                ["1985", "TPA Putri Cempo didirikan di dekat situs Makam Putri Cempo di Mojosongo."],
+                ["1986", "TPA mulai menerima sampah dari Kota Surakarta."],
+                ["2023", "Pembangkit Listrik Tenaga Sampah (PLTSa) Putri Cempo resmi beroperasi dengan daya awal 5 megawatt."],
+              ].map(([tahun, peristiwa]) => (
+                <li key={tahun} className="border-l-2 md:border-l-0 md:border-t-2 border-brand-green pl-4 md:pl-0 md:pt-4">
+                  <time className="font-display text-2xl font-bold text-deep-forest">{tahun}</time>
+                  <p className="mt-2 text-body-md">{peristiwa}</p>
+                </li>
+              ))}
+            </ol>
+            <p className="mt-6 text-body-sm text-light-on-surface-variant">
+              Sumber sejarah dari{" "}
+              <a className="underline underline-offset-4" href="https://budaya.data.kemdikbud.go.id/cagarbudaya/objek/KB002117">Data Cagar Budaya Kemendikbud</a>
+              {" "}dan{" "}
+              <a className="underline underline-offset-4" href="https://www.antaranews.com/berita/3798750/pltsa-putri-cempo-resmi-beroperasi">ANTARA</a>.
+            </p>
+          </div>
           <KisahKawasan />
         </section>
 
