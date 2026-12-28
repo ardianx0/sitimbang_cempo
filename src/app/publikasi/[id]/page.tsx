@@ -2,7 +2,15 @@ import { LampiranArtikel } from "@/components/LampiranArtikel";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { cache } from "react";
-import { bacaTerbit } from "@/server/services/publikasi";
+import { bacaTerbit, daftarTerbit } from "@/server/services/publikasi";
+
+// Artikel baru tetap dapat dibuka tanpa deploy ulang.
+export const dynamic = "force-static";
+
+export async function generateStaticParams() {
+  const terbaru = await daftarTerbit().limit(20);
+  return terbaru.map(({ id }) => ({ id: String(id) }));
+}
 
 type Props = { params: Promise<{ id: string }> };
 const baca = cache(async (id: string) => {

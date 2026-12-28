@@ -151,7 +151,7 @@ export function Editor({ daftar }: { daftar: Artikel[] }) {
               <select
                 name="status"
                 className={bidang}
-                defaultValue={item?.terbitPada ? "terbit" : "draf"}
+                defaultValue={item && !item.terbitPada ? "draf" : "terbit"}
               >
                 <option value="draf">Draf · hanya admin</option>
                 <option value="terbit">Terbit · dapat dibaca publik</option>
