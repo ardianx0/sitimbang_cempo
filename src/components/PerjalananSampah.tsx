@@ -8,98 +8,156 @@ import { useTahapCerita } from "./useTahapCerita";
 import type { PinKawasan } from "@/server/services/pin";
 import { Icon } from "./Icon";
 
-// Geser pusat ilustrasi ke fasilitas yang diceritakan tanpa membuka tepi gambar.
+type Jalur = "masuk" | "simpang" | "olah" | "timbun";
+type Bagian = Pick<PinKawasan, "ikon" | "nama" | "isi" | "hasil"> & {
+  jalur: Jalur;
+  pin?: PinKawasan;
+};
+
+const simpang: Bagian = {
+  jalur: "simpang",
+  ikon: "alt_route",
+  nama: "Satu timbangan, dua tujuan",
+  isi: "Setelah ditimbang, setiap truk menuju salah satu lokasi. Truk yang membawa sampah untuk diolah menuju area pemilahan. Truk lainnya langsung menuju area penimbunan.",
+  hasil: "Kita ikuti dulu truk menuju pengolahan.",
+};
+
+const kembali: Bagian = {
+  jalur: "simpang",
+  ikon: "alt_route",
+  nama: "Kembali ke jembatan timbang",
+  isi: "Perjalanan sampah yang diolah menjadi listrik selesai di pembangkit. Sekarang kita ikuti truk lain yang baru selesai ditimbang.",
+  hasil: "Truk ini langsung menuju landfill.",
+};
+
+const landfill: Bagian = {
+  jalur: "timbun",
+  ikon: "landscape",
+  nama: "Area penimbunan",
+  isi: "Pengemudi menurunkan muatan di titik yang diarahkan petugas. Alat berat meratakan dan memadatkan sampah di area tersebut.",
+  hasil: "Sampah dipadatkan di landfill.",
+};
+
+const ringkasan: Bagian = {
+  jalur: "simpang",
+  ikon: "scale",
+  nama: "Dua tujuan, satu pencatatan",
+  isi: "Truk yang menuju pengolahan dan truk yang menuju penimbunan sama-sama melewati jembatan timbang. Karena itu, berat sampah yang tercatat di gerbang bisa lebih besar daripada yang diolah menjadi listrik.",
+  hasil: "Selanjutnya, lihat cara petugas menghitung berat sampah.",
+};
+
+// Pertahankan titik fokus di dalam gambar saat ukuran panel berubah.
 function fokus(posisi: number, skala: number) {
   const batas = (skala - 1) * 50;
   return Math.max(-batas, Math.min(batas, (50 - posisi) * skala)) + "%";
 }
 
-const jalurPengolahan = "Jalur 1 · Waste Processing";
-const jalurPenimbunan = "Jalur 2 · Landfill";
+function Percabangan({ jalur }: { jalur: Jalur }) {
+  return (
+    <div
+      className="peta-jalur text-center font-semibold text-xs lg:text-sm"
+      aria-hidden="true"
+    >
+      <div className="flex items-center justify-center gap-2">
+        <Icon name="scale" />
+        Jembatan timbang
+      </div>
+      <svg
+        viewBox="0 0 400 24"
+        preserveAspectRatio="none"
+        className="w-full h-5 lg:h-7"
+        fill="none"
+        strokeWidth="2"
+      >
+        <path
+          className="garis-olah"
+          d="M200 0V5Q200 11 194 11H106Q100 11 100 17V24"
+        />
+        <path
+          className="garis-timbun"
+          d="M200 0V5Q200 11 206 11H294Q300 11 300 17V24"
+        />
+      </svg>
+      <div className="grid grid-cols-2">
+        <span className="label-olah" data-redup={jalur === "timbun"}>
+          A · Waste Processing
+        </span>
+        <span className="label-timbun" data-redup={jalur === "olah"}>
+          B · Landfill
+        </span>
+      </div>
+    </div>
+  );
+}
 
-const landfill: PinKawasan = {
-  id: 7,
-  nama: "Landfill",
-  ikon: "landscape",
-  x: 50,
-  y: 50,
-  isi: "Dari jembatan timbang, truk yang menuju landfill langsung ke area penimbunan. Pengemudi menurunkan muatan di titik yang diarahkan petugas. Alat berat meratakan dan memadatkan sampah di area tersebut.",
-  hasil: "Muatan ditimbun di area landfill",
-};
-
-export function PerjalananSampah({ tahap: semua }: { tahap: PinKawasan[] }) {
+export function PerjalananSampah({ tahap }: { tahap: PinKawasan[] }) {
   const { daftar, visual, urutan } = useTahapCerita();
   const minimGerak = useReducedMotion();
-  const tahap = [...semua, landfill];
-  const aktif = tahap[urutan];
-  const jalur =
-    aktif === landfill ? jalurPenimbunan : urutan >= 2 ? jalurPengolahan : null;
-  const skala = 2.3;
+  const bagian: Bagian[] = [
+    ...tahap
+      .slice(0, 2)
+      .map((pin) => ({ ...pin, pin, jalur: "masuk" as const })),
+    simpang,
+    ...tahap.slice(2).map((pin) => ({ ...pin, pin, jalur: "olah" as const })),
+    kembali,
+    landfill,
+    ringkasan,
+  ];
+  const { jalur, pin, nama } = bagian[urutan];
+  const skala = pin ? 2.3 : 1;
+  const x = pin?.x ?? 50;
+  const y = pin?.y ?? 12;
   return (
     <div className="cerita-sampah">
       <figure ref={visual} className="visual-cerita">
-        <div className="relative aspect-[3/2] overflow-hidden rounded-2xl bg-deep-forest shadow-xl">
-          <motion.div
-            className="absolute inset-0"
-            initial={false}
-            animate={{
-              scale: skala,
-              x: fokus(aktif.x, skala),
-              y: fokus(aktif.y, skala),
-            }}
-            transition={{
-              duration: minimGerak ? 0 : 0.72,
-              ease: [0.22, 1, 0.36, 1],
-            }}
-          >
-            <Image
-              src={ilustrasi}
-              aria-hidden={aktif === landfill}
-              placeholder="blur"
-              sizes="(min-width: 1024px) 1450px, 950px"
-              fill
-              alt="Ilustrasi konseptual kawasan pengolahan sampah Putri Cempo"
-            />
-          </motion.div>
-          <motion.div
-            aria-hidden={aktif !== landfill}
-            initial={false}
-            animate={{ opacity: aktif === landfill ? 1 : 0 }}
-            transition={{ duration: minimGerak ? 0 : 0.45 }}
-            className="absolute inset-0"
-          >
-            {urutan >= semua.length - 1 && (
+        <div
+          data-jalur={jalur}
+          className="bingkai-jalur relative overflow-hidden rounded-2xl shadow-xl"
+        >
+          <Percabangan jalur={jalur} />
+          <div className="panel-jalur">
+            <div className="panel-olah">
+              <motion.div
+                className="absolute inset-0"
+                initial={false}
+                animate={{
+                  scale: skala,
+                  x: fokus(x, skala),
+                  y: fokus(y, skala),
+                }}
+                transition={{
+                  duration: minimGerak ? 0 : 0.65,
+                  ease: [0.22, 1, 0.36, 1],
+                }}
+              >
+                <Image
+                  src={ilustrasi}
+                  placeholder="blur"
+                  sizes="(min-width: 1024px) 1450px, 950px"
+                  fill
+                  className="object-cover"
+                  style={{ objectPosition: `${x}% ${y}%` }}
+                  alt="Ilustrasi konseptual kawasan pengolahan sampah Putri Cempo"
+                />
+              </motion.div>
+              <div className="nama-panel" aria-hidden="true">
+                {jalur !== "masuk" && <strong className="label-olah">A</strong>}
+                <span>{pin ? nama : "Pengolahan sampah"}</span>
+              </div>
+            </div>
+            <div className="panel-timbun" aria-hidden={jalur === "masuk"}>
               <Image
                 src={gambarLandfill}
                 placeholder="blur"
-                sizes="(min-width: 1024px) 630px, (max-width: 480px) 100vw, 480px"
+                sizes="(min-width: 1024px) 630px, 480px"
                 fill
+                className="object-cover"
                 alt="Truk menurunkan sampah dan buldoser meratakannya di area penimbunan Putri Cempo"
               />
-            )}
-          </motion.div>
-          <div
-            aria-hidden="true"
-            className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/80 to-transparent px-4 pb-4 pt-12 sm:px-6"
-          >
-            {jalur && (
-              <p className="mb-1 text-xs font-semibold text-light-green">
-                {jalur}
-              </p>
-            )}
-            <div className="flex items-center gap-3 font-semibold">
-              <span className="font-mono text-light-green">
-                {String(urutan + 1).padStart(2, "0")}
-              </span>
-              {aktif === landfill ? "Area penimbunan" : aktif.nama}
-            </div>
-            <div className="flex gap-1.5 mt-3">
-              {tahap.map((t, i) => (
-                <span
-                  key={t.id}
-                  className={`flex-1 h-1 rounded-full ${i <= urutan ? "bg-light-green" : "bg-white/35"}`}
-                />
-              ))}
+              <div className="nama-panel" aria-hidden="true">
+                <strong className="label-timbun">B</strong>
+                <span>Penimbunan</span>
+              </div>
             </div>
           </div>
         </div>
@@ -109,16 +167,21 @@ export function PerjalananSampah({ tahap: semua }: { tahap: PinKawasan[] }) {
         </figcaption>
       </figure>
       <ol ref={daftar}>
-        {tahap.map((t, i) => (
-          <li key={t.id} aria-current={urutan === i ? "step" : undefined}>
+        {bagian.map((t, i) => (
+          <li key={t.nama} aria-current={urutan === i ? "step" : undefined}>
             <div>
-              <div className="flex items-center gap-3 text-light-green text-xs font-semibold uppercase tracking-widest">
+              <div
+                className={`flex items-center gap-3 text-xs font-semibold uppercase tracking-widest ${t.jalur === "timbun" ? "text-amber-200" : "text-light-green"}`}
+              >
                 <Icon name={t.ikon} className="text-[24px]" />
-                {i < 2
-                  ? "Sebelum bongkar muatan"
-                  : t === landfill
-                    ? jalurPenimbunan
-                    : jalurPengolahan}
+                {
+                  {
+                    masuk: "Kedatangan",
+                    simpang: "Dua jalur",
+                    olah: "A · Waste Processing",
+                    timbun: "B · Landfill",
+                  }[t.jalur]
+                }
               </div>
               <h3 className="mt-4 text-2xl lg:text-3xl tracking-tight font-semibold">
                 {t.nama}
@@ -128,32 +191,6 @@ export function PerjalananSampah({ tahap: semua }: { tahap: PinKawasan[] }) {
                 <Icon name="arrow_forward" />
                 {t.hasil}
               </p>
-              {i === 1 && (
-                <div className="mt-6 border-t border-white/25 pt-5">
-                  <p className="font-semibold">
-                    Dari sini, truk menuju salah satu dari dua lokasi.
-                  </p>
-                  <dl className="mt-4 space-y-3 text-sm">
-                    {[
-                      [
-                        jalurPengolahan,
-                        "Sampah dipilah untuk diolah menjadi energi.",
-                      ],
-                      [jalurPenimbunan, "Sampah dibawa ke area penimbunan."],
-                    ].map(([nama, arti]) => (
-                      <div
-                        key={nama}
-                        className="border-l-2 border-light-green pl-3"
-                      >
-                        <dt className="font-semibold text-light-green">
-                          {nama}
-                        </dt>
-                        <dd className="mt-1 text-white/85">{arti}</dd>
-                      </div>
-                    ))}
-                  </dl>
-                </div>
-              )}
             </div>
           </li>
         ))}

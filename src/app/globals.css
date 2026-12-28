@@ -212,3 +212,69 @@
 @media (prefers-reduced-motion: reduce) {
   .cerita-sampah li { min-height: auto; }
 }
+
+/* Dua tujuan dengan titik awal yang sama di jembatan timbang. */
+.bingkai-jalur {
+  --olah: #bbf7d0;
+  --timbun: #fde68a;
+  --peta: 72px;
+  height: min(40svh, 350px);
+  background: #082f22;
+}
+.bingkai-jalur[data-jalur="masuk"] { --peta: 0px; }
+.peta-jalur { height: var(--peta); overflow: hidden; padding-inline: 4px; }
+.peta-jalur > div:first-child { padding-top: 9px; }
+.garis-olah { stroke: var(--olah); }
+.garis-timbun { stroke: var(--timbun); }
+.label-olah { color: var(--olah); }
+.label-timbun { color: var(--timbun); }
+.peta-jalur [data-redup="true"] { opacity: .65; }
+.panel-jalur {
+  gap: 3px;
+  display: flex;
+  flex-direction: column;
+  height: calc(100% - var(--peta));
+}
+.panel-jalur > div {
+  position: relative;
+  overflow: hidden;
+  min-width: 0;
+  min-height: 0;
+  flex: 1 1 0%;
+}
+[data-jalur="masuk"] .panel-jalur { gap: 0; }
+[data-jalur="masuk"] .panel-timbun { flex-grow: 0; }
+[data-jalur="olah"] .panel-olah,
+[data-jalur="timbun"] .panel-timbun { flex-grow: 4; }
+[data-jalur="olah"] .panel-timbun,
+[data-jalur="timbun"] .panel-olah { opacity: .6; }
+.nama-panel {
+  position: absolute;
+  inset: auto 0 0;
+  display: flex;
+  align-items: center;
+  gap: .5rem;
+  padding: 1.5rem .75rem .5rem;
+  font-size: .875rem;
+  font-weight: 600;
+  background: linear-gradient(transparent, #02180ff2);
+}
+.nama-panel strong { font-family: monospace; }
+@media (min-width: 1024px), (max-height: 540px) {
+  .bingkai-jalur { height: auto; aspect-ratio: 3 / 2; --peta: 84px; }
+  .panel-jalur { flex-direction: row; }
+  [data-jalur="olah"] .panel-timbun span,
+  [data-jalur="timbun"] .panel-olah span { display: none; }
+}
+@media (max-height: 540px) {
+  .bingkai-jalur { --peta: 60px; }
+  .peta-jalur > div:first-child { padding-top: 2px; }
+  .peta-jalur, .nama-panel { font-size: 10px; }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .peta-jalur, .panel-jalur { transition: height .55s ease; }
+  .panel-jalur > div { transition: flex-grow .6s ease, opacity .45s ease; }
+  .peta-jalur path { stroke-dasharray: 140; transition: stroke-dashoffset .7s ease; }
+  [data-jalur="masuk"] .peta-jalur path { stroke-dashoffset: 140; }
+  .panel-jalur img { transition: object-position .65s ease; }
+}
