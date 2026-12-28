@@ -8,7 +8,7 @@ const PUBLIK = ["/", "/robots.txt", "/sitemap.xml", "/analitik", "/login", "/api
 
 export async function proxy(request: NextRequest) {
   const { pathname } = request.nextUrl;
-  if (PUBLIK.includes(pathname) || /^\/aset\/cempo-(diagram|kajian)\.pdf$/.test(pathname)) {
+  if (PUBLIK.includes(pathname) || /^\/publikasi(?:\/\d+)?$/.test(pathname) || /^\/aset\/cempo-(diagram|kajian)\.pdf$/.test(pathname)) {
     // Sudah login → tidak perlu melihat halaman login
     if (pathname === "/login" && (await sesiValid(request))) return NextResponse.redirect(new URL("/dashboard", request.url));
     return NextResponse.next();

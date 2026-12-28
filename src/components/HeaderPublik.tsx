@@ -11,11 +11,13 @@ const menu = [
   ["teknologi", "Teknologi"],
   ["alur", "Alur & Sistem"],
   ["analitik", "Analitik"],
+  ["publikasi", "Publikasi"],
   ["kontak", "Kontak"],
 ];
 
 export function HeaderPublik() {
-  const beranda = usePathname() === "/";
+  const path = usePathname();
+  const beranda = path === "/";
   const [bagian, setBagian] = useState("");
 
   useEffect(() => {
@@ -46,13 +48,14 @@ export function HeaderPublik() {
           <Image src="/lambang-surakarta.png" alt="" width={36} height={36} className="w-9 h-9 object-contain motion-safe:transition-transform motion-safe:duration-300 motion-safe:group-hover:scale-110" />
           <span className="flex flex-col min-w-0"><span className="font-label text-label-lg text-deep-forest truncate group-hover:text-light-secondary motion-safe:transition-colors">TPA Putri Cempo</span><span className="font-label text-label-sm text-light-on-surface-variant truncate">DLH Kota Surakarta</span></span>
         </Link>
-        <nav aria-label="Navigasi" className="order-last lg:order-none w-full lg:w-auto flex gap-1 justify-between whitespace-nowrap items-center lg:gap-6 font-label text-xs sm:text-label-md text-light-on-surface-variant">
+        <nav aria-label="Navigasi" className="order-last lg:order-none w-full lg:w-auto flex gap-1 sm:gap-3 overflow-x-auto justify-between whitespace-nowrap items-center lg:gap-4 font-label text-[11px] min-[380px]:text-xs sm:text-label-md text-light-on-surface-variant">
           {menu.map(([id, label]) => {
-            const aktif = beranda ? bagian === id : id === "analitik";
-            return beranda && id !== "analitik" ? (
+            const halaman = id === "analitik" || id === "publikasi";
+            const aktif = beranda ? bagian === id : path.split("/")[1] === id;
+            return beranda && !halaman ? (
               <a key={id} href={`#${id}`} className="menu-publik" aria-current={aktif ? "location" : undefined}>{label}</a>
             ) : (
-              <Link key={id} href={id === "analitik" ? "/analitik" : `/#${id}`} className="menu-publik" aria-current={aktif ? "page" : undefined}>{label}</Link>
+              <Link key={id} href={halaman ? `/${id}` : `/#${id}`} className="menu-publik" aria-current={aktif ? "page" : undefined}>{label}</Link>
             );
           })}
         </nav>
