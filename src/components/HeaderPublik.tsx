@@ -42,8 +42,8 @@ export function HeaderPublik() {
     <header className="sticky top-0 z-20 bg-light-surface/95 backdrop-blur border-b border-light-outline-variant">
       <div className="max-w-6xl mx-auto px-4 sm:px-6 py-3 flex items-center justify-between flex-wrap gap-y-3">
         <Link href="/" className="group flex items-center gap-2.5 min-w-0" aria-label="Beranda TPA Putri Cempo">
-          <Image src="/aset/logo-dlh.png" alt="" width={36} height={36} className="w-9 h-9 object-contain motion-safe:transition-transform motion-safe:duration-300 motion-safe:group-hover:scale-110" />
-          <Image src="/aset/lambang-surakarta.png" alt="" width={36} height={36} className="w-9 h-9 object-contain motion-safe:transition-transform motion-safe:duration-300 motion-safe:group-hover:scale-110" />
+          <Image src="/logo-dlh.png" alt="" width={36} height={36} className="w-9 h-9 object-contain motion-safe:transition-transform motion-safe:duration-300 motion-safe:group-hover:scale-110" />
+          <Image src="/lambang-surakarta.png" alt="" width={36} height={36} className="w-9 h-9 object-contain motion-safe:transition-transform motion-safe:duration-300 motion-safe:group-hover:scale-110" />
           <span className="flex flex-col min-w-0"><span className="font-label text-label-lg text-deep-forest truncate group-hover:text-light-secondary motion-safe:transition-colors">TPA Putri Cempo</span><span className="font-label text-label-sm text-light-on-surface-variant truncate">DLH Kota Surakarta</span></span>
         </Link>
         <nav aria-label="Navigasi" className="order-last lg:order-none w-full lg:w-auto flex gap-1 justify-between whitespace-nowrap items-center lg:gap-6 font-label text-xs sm:text-label-md text-light-on-surface-variant">

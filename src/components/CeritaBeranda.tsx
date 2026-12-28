@@ -1,5 +1,7 @@
 "use client";
 
+import peninjauan from "../../public/putri-cempo/peninjauan.jpg";
+import kunjungan from "../../public/putri-cempo/kunjungan.jpg";
 import Image from "next/image";
 import { motion, useReducedMotion, useScroll, useTransform } from "framer-motion";
 import { useRef, type ReactNode } from "react";
@@ -34,12 +36,12 @@ const kawasan = [
   {
     judul: "Perjalanan dimulai di gerbang",
     isi: "Truk dari kelurahan, instansi, dan pengangkut umum tiba di tempat pemrosesan akhir (TPA) Putri Cempo. Petugas mencatat asal kendaraan sebelum menimbang muatannya.",
-    foto: "peninjauan", keterangan: "Peninjauan fasilitas TPA Putri Cempo", tanggal: "November 2026",
+    foto: peninjauan, keterangan: "Peninjauan fasilitas TPA Putri Cempo", tanggal: "November 2026",
   },
   {
     judul: "Ke mana sampah dibawa?",
     isi: "Di kawasan ini juga ada pembangkit listrik tenaga sampah (PLTSa). Hanya sebagian sampah yang memenuhi syarat untuk diolah menjadi bahan bakar. Itu sebabnya berat yang tercatat di gerbang bisa berbeda dari jumlah yang diolah pembangkit.",
-    foto: "kunjungan", keterangan: "Kunjungan ke PLTSa Putri Cempo", tanggal: "April 2025",
+    foto: kunjungan, keterangan: "Kunjungan ke PLTSa Putri Cempo", tanggal: "April 2025",
   },
 ];
 
@@ -50,9 +52,9 @@ export function KisahKawasan() {
     <div className="cerita-sampah cerita-kawasan">
       <figure className="visual-cerita" ref={visual}>
         <div className="relative aspect-[3/2] overflow-hidden rounded-2xl bg-pale-green">
-          <a href={`/aset/${aktif.foto}.jpg`} target="_blank" rel="noopener noreferrer" aria-label={`Buka foto ${aktif.keterangan}`}>
+          <a className="absolute inset-0" href={aktif.foto.src} target="_blank" rel="noopener noreferrer" aria-label={`Buka foto ${aktif.keterangan}`}>
             {kawasan.map((k, i) => (
-              <Image key={k.foto} src={`/aset/${k.foto}.jpg`} alt={k.keterangan} aria-hidden={i !== urutan} fill
+              <Image key={k.foto.src} src={k.foto} placeholder="blur" alt={k.keterangan} aria-hidden={i !== urutan} fill
                 sizes="(min-width: 1024px) 560px, 100vw" className={`object-cover motion-safe:transition-all motion-safe:duration-700 ${i === urutan ? "opacity-100" : "opacity-0 scale-105"}`} />
             ))}
             <span className="absolute inset-x-0 bottom-0 flex justify-between items-center gap-2 px-4 pb-4 pt-14 text-sm font-semibold text-white bg-gradient-to-t from-black/85 to-transparent">
@@ -64,7 +66,7 @@ export function KisahKawasan() {
       </figure>
       <ol ref={daftar}>
         {kawasan.map((k, i) => (
-          <li key={k.foto} aria-current={i === urutan ? "step" : undefined}>
+          <li key={k.foto.src} aria-current={i === urutan ? "step" : undefined}>
             <div>
               <h3 className="text-2xl font-semibold tracking-tight text-deep-forest">{k.judul}</h3>
               <p className="mt-4 leading-relaxed text-light-on-surface-variant">{k.isi}</p>

@@ -1,6 +1,7 @@
 import { KisahKawasan, KisahTimbang, MasukLayar, FotoPembuka } from "@/components/CeritaBeranda";
 import { PerjalananSampah } from "@/components/PerjalananSampah";
 import { daftarPin } from "@/server/services/pin";
+import kawasan from "../../public/putri-cempo/kawasan.jpg";
 import Image from "next/image";
 import Link from "next/link";
 import { HeaderPublik } from "@/components/HeaderPublik";
@@ -56,10 +57,10 @@ export default async function Beranda() {
               </a>
             </div>
             <FotoPembuka>
-              <Image src="/aset/kawasan.jpg" alt="Bangunan biru PLTSa Putri Cempo dan alat berat di area pengolahan sampah dilihat dari udara" width={1200} height={900} sizes="(min-width: 1024px) 530px, 100vw" preload className="motion-safe:transition-transform motion-safe:duration-700 motion-safe:ease-out motion-safe:group-hover:scale-105 motion-safe:group-focus-within:scale-105 w-full object-cover aspect-[4/3]" />
+              <Image src={kawasan} placeholder="blur" alt="Bangunan biru PLTSa Putri Cempo dan alat berat di area pengolahan sampah dilihat dari udara" width={1200} height={900} sizes="(min-width: 1024px) 530px, 100vw" preload className="motion-safe:transition-transform motion-safe:duration-700 motion-safe:ease-out motion-safe:group-hover:scale-105 motion-safe:group-focus-within:scale-105 w-full object-cover aspect-[4/3]" />
               <figcaption className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/85 to-transparent px-5 pb-5 pt-16">
                 <p className="font-semibold group-hover:text-light-green motion-safe:transition motion-safe:duration-300 motion-safe:group-hover:-translate-y-1">Kawasan PLTSa Putri Cempo</p>
-                <a href="/aset/kawasan.jpg" className="text-xs underline underline-offset-4" target="_blank" rel="noopener noreferrer">Foto Kompas.com · Juli 2023</a>
+                <a href={kawasan.src} className="text-xs underline underline-offset-4" target="_blank" rel="noopener noreferrer">Foto Kompas.com · Juli 2023</a>
               </figcaption>
             </FotoPembuka>
           </div>

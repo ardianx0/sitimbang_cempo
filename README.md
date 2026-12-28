@@ -95,7 +95,7 @@ Mode **Simulasi** (Pengaturan Akun → Sumber Data) menghasilkan bacaan contoh u
 
 ## Aset publik di Neon
 
-Foto, logo, ikon, dan dua PDF disajikan melalui `/aset/<nama>`. Server membaca objek dari `AWS_ENDPOINT_URL_S3/sitimbang-publik/v1/<nama>`. Saat deploy, isi `AWS_ENDPOINT_URL_S3` sesuai cabang Neon di lingkungan server. Bucket ini dapat dibaca publik. Simpan hanya materi publik di sini. Aplikasi tidak membutuhkan kunci tulis.
+Beranda memakai foto, ilustrasi, logo, dan ikon lokal dari `public/`. PDF dan tautan aset lama tetap disajikan melalui `/aset/<nama>`. Server membaca objek dari `AWS_ENDPOINT_URL_S3/sitimbang-publik/v1/<nama>`. Saat deploy, isi `AWS_ENDPOINT_URL_S3` sesuai cabang Neon di lingkungan server. Bucket ini dapat dibaca publik. Simpan hanya materi publik di sini. Aplikasi tidak membutuhkan kunci tulis.
 
 Jika Neon tidak tersedia, foto dan logo memakai salinan lokal di `public/`. PDF hanya tersedia dari bucket. Periksa header `X-Asset-Source` pada respons `/aset/` untuk melihat sumber berkas. Peta masih menggunakan iframe Google Maps. Pengaturan ini terpisah dari koneksi PostgreSQL melalui `DATABASE_URL`.
 

@@ -9,7 +9,7 @@ import "./globals.css";
 
 export const metadata: Metadata = {
   metadataBase: new URL("https://www.tpaputricempo.site"),
-  icons: { icon: "/aset/icon.png" },
+  icons: { icon: "/putri-cempo/icon.png" },
   title: "SiTimbang Cempo TPA Putri Cempo Surakarta",
   description: "Sistem Informasi Penimbangan Sampah UPTD TPA Putri Cempo, Dinas Lingkungan Hidup Kota Surakarta",
 };
