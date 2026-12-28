@@ -1,3 +1,4 @@
+import { LampiranArtikel } from "@/components/LampiranArtikel";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { cache } from "react";
@@ -41,6 +42,11 @@ export default async function Detail({ params }: Props) {
       <div className="mt-6 border-t border-light-outline-variant pt-6 whitespace-pre-wrap leading-8">
         {a.isi}
       </div>
+      {a.lampiran && (
+        <div className="mt-8">
+          <LampiranArtikel file={a.lampiran} />
+        </div>
+      )}
     </article>
   );
 }

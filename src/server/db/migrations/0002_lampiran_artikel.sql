@@ -1,0 +1,1 @@
+ALTER TABLE "sitimbang_artikel" ADD COLUMN "lampiran" text;

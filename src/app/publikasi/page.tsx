@@ -63,6 +63,11 @@ export default async function Publikasi() {
                 timeZone: "Asia/Jakarta",
               })}
             </time>
+            {a.lampiran && (
+              <span className="text-xs font-semibold text-light-secondary">
+                Lampiran PDF
+              </span>
+            )}
             <h2 className="text-xl font-bold text-deep-forest group-hover:underline">
               {a.judul}
             </h2>

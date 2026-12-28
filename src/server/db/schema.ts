@@ -221,6 +221,7 @@ export type KoreksiTransaksi = typeof koreksiTransaksi.$inferSelect;
 export type TiketCounter = typeof tiketCounter.$inferSelect;
 
 export const artikel = pgTable("sitimbang_artikel", {
+  lampiran: text("lampiran"),
   id: serial("id").primaryKey(),
   judul: text("judul").notNull(),
   ringkasan: text("ringkasan").notNull(),

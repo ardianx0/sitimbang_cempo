@@ -1,3 +1,4 @@
+import { dokumenPublik } from "@/lib/dokumen-publik";
 import { and, desc, eq, isNotNull, sql } from "drizzle-orm";
 import { z } from "zod";
 import { db } from "@/server/db/client";
@@ -7,13 +8,19 @@ export const masukanArtikel = z.object({
   judul: z.string().trim().min(1).max(160),
   ringkasan: z.string().trim().min(1).max(350),
   isi: z.string().trim().min(1).max(50000),
+  lampiran: z
+    .enum(dokumenPublik.map((d) => d.file))
+    .or(z.literal(""))
+    .nullish()
+    .transform((file) => file || null)
+    .optional(),
   status: z.enum(["draf", "terbit"]),
 });
 
 export function daftarTerbit() {
-  const { id, judul, ringkasan, terbitPada } = artikel;
+  const { id, judul, ringkasan, lampiran, terbitPada } = artikel;
   return db
-    .select({ id, judul, ringkasan, terbitPada })
+    .select({ id, judul, ringkasan, lampiran, terbitPada })
     .from(artikel)
     .where(isNotNull(terbitPada))
     .orderBy(desc(terbitPada), desc(id));

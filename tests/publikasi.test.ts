@@ -43,3 +43,34 @@ it.skipIf(!process.env.TEST_DATABASE_URL)(
     expect(await simpanArtikel(id, artikel)).toEqual([]);
   },
 );
+
+it("hanya menerima dokumen dari daftar PDF publik", () => {
+  expect(
+    masukanArtikel.safeParse({
+      ...artikel,
+      lampiran: "https://example.org/file.pdf",
+    }).success,
+  ).toBe(false);
+  expect(
+    masukanArtikel.parse({ ...artikel, lampiran: "" }).lampiran,
+  ).toBeNull();
+});
+
+it.skipIf(!process.env.TEST_DATABASE_URL)(
+  "menyimpan dan melepas PDF tanpa menghapus artikel",
+  async () => {
+    const data = masukanArtikel.parse({
+      ...artikel,
+      status: "terbit",
+      lampiran: "cempo-kajian.pdf",
+    });
+    const [{ id }] = await simpanArtikel(null, data);
+    try {
+      expect((await bacaTerbit(id)).lampiran).toBe("cempo-kajian.pdf");
+      await simpanArtikel(id, { ...data, lampiran: null });
+      expect((await bacaTerbit(id)).lampiran).toBeNull();
+    } finally {
+      await hapusArtikel(id);
+    }
+  },
+);

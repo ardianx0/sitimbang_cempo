@@ -1,6 +1,8 @@
 "use client";
 
 import { useState, useTransition } from "react";
+import { dokumenPublik } from "@/lib/dokumen-publik";
+import { LampiranArtikel } from "@/components/LampiranArtikel";
 import Link from "next/link";
 import type { artikel } from "@/server/db/schema";
 import { kelola } from "./actions";
@@ -12,10 +14,53 @@ const utama = tombol + " bg-light-primary text-white hover:bg-light-secondary";
 const bidang =
   "block w-full rounded-lg border border-slate-300 p-3 mt-2 font-normal";
 
+function PilihLampiran({ awal }: { awal: string | null }) {
+  const [file, pilih] = useState(awal ?? "");
+  return (
+    <div className="space-y-2 min-w-0">
+      <label>
+        Lampiran PDF
+        <select
+          name="lampiran"
+          value={file}
+          onChange={(e) => pilih(e.target.value)}
+          className={bidang}
+        >
+          <option value="">Tanpa lampiran</option>
+          {dokumenPublik.map((d) => (
+            <option key={d.file} value={d.file}>
+              {d.nama}
+            </option>
+          ))}
+        </select>
+      </label>
+      <p className="text-xs text-light-on-surface-variant">
+        Pilih dokumen publik dari Neon. Melepas lampiran tidak menghapus berkas
+        asli.
+      </p>
+      <LampiranArtikel file={file} />
+    </div>
+  );
+}
+
 export function Editor({ daftar }: { daftar: Artikel[] }) {
   const [edit, buka] = useState<Artikel | "baru" | null>(null);
   const [pesan, beriPesan] = useState("");
   const [sibuk, mulai] = useTransition();
+  const [cari, setCari] = useState("");
+  const [status, setStatus] = useState("");
+  const hasil = daftar.filter(
+    (a) =>
+      (!status || (a.terbitPada ? "terbit" : "draf") === status) &&
+      [
+        a.judul,
+        a.ringkasan,
+        dokumenPublik.find((d) => d.file === a.lampiran)?.nama,
+      ]
+        .join(" ")
+        .toLowerCase()
+        .includes(cari.trim().toLowerCase()),
+  );
   const item = edit === "baru" ? null : edit;
 
   function kirim(id: number | null, form: FormData) {
@@ -24,6 +69,8 @@ export function Editor({ daftar }: { daftar: Artikel[] }) {
       try {
         const galat = await kelola(id, form);
         if (galat) return beriPesan(galat);
+        setCari("");
+        setStatus("");
         buka(null);
         beriPesan(form.has("aksi") ? "Artikel dihapus." : "Artikel disimpan.");
       } catch {
@@ -64,7 +111,7 @@ export function Editor({ daftar }: { daftar: Artikel[] }) {
         >
           <fieldset
             disabled={sibuk}
-            className="grid gap-5 rounded-xl bg-white p-5 font-medium"
+            className="grid min-w-0 gap-5 rounded-xl bg-white p-5 font-medium"
           >
             <label>
               Judul
@@ -98,6 +145,7 @@ export function Editor({ daftar }: { daftar: Artikel[] }) {
                 defaultValue={item?.isi}
               />
             </label>
+            <PilihLampiran awal={item?.lampiran ?? null} />
             <label>
               Status
               <select
@@ -138,8 +186,35 @@ export function Editor({ daftar }: { daftar: Artikel[] }) {
           >
             + Tambah artikel
           </button>
-          {!daftar.length && <p>Belum ada artikel.</p>}
-          {daftar.map((a) => (
+          <div className="flex flex-wrap gap-3 items-center">
+            <input
+              type="search"
+              aria-label="Cari artikel"
+              placeholder="Cari judul, ringkasan, atau dokumen"
+              value={cari}
+              onChange={(e) => setCari(e.target.value)}
+              className="min-w-0 flex-1 basis-64 rounded-lg border border-slate-300 bg-white p-3 text-sm"
+            />
+            <select
+              aria-label="Filter status"
+              className="rounded-lg border border-slate-300 bg-white p-3 text-sm"
+              value={status}
+              onChange={(e) => setStatus(e.target.value)}
+            >
+              <option value="">Semua status</option>
+              <option value="draf">Draf</option>
+              <option value="terbit">Terbit</option>
+            </select>
+            <span className="text-sm">{hasil.length} artikel</span>
+          </div>
+          {!hasil.length && (
+            <p>
+              {daftar.length
+                ? "Tidak ada artikel yang sesuai."
+                : "Belum ada artikel."}
+            </p>
+          )}
+          {hasil.map((a) => (
             <div
               key={a.id}
               className="flex flex-wrap gap-3 items-center rounded-xl border border-slate-200 bg-white p-5"
@@ -151,7 +226,20 @@ export function Editor({ daftar }: { daftar: Artikel[] }) {
                     timeZone: "Asia/Jakarta",
                   })}
                 </span>
-                <h2 className="font-semibold wrap-anywhere">{a.judul}</h2>
+                <h2 className="font-semibold wrap-anywhere mt-1">{a.judul}</h2>
+                <p className="mt-1 mb-3 line-clamp-2 text-sm text-light-on-surface-variant wrap-anywhere">
+                  {a.ringkasan}
+                </p>
+                <LampiranArtikel file={a.lampiran} />
+                {a.terbitPada && (
+                  <Link
+                    href={`/publikasi/${a.id}`}
+                    target="_blank"
+                    className="block mt-2 text-sm text-light-secondary underline"
+                  >
+                    Lihat artikel
+                  </Link>
+                )}
               </div>
               <button
                 className={tombol + " bg-pale-green"}
