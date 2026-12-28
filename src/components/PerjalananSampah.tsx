@@ -1,6 +1,5 @@
 "use client";
 
-import { useState } from "react";
 import ilustrasi from "../../public/putri-cempo/jelajah.webp";
 import gambarLandfill from "../../public/putri-cempo/landfill.webp";
 import Image from "next/image";
@@ -15,43 +14,26 @@ function fokus(posisi: number, skala: number) {
   return Math.max(-batas, Math.min(batas, (50 - posisi) * skala)) + "%";
 }
 
-const tujuan = [
-  { nama: "Waste Processing", ikon: "recycling", arti: "Pengolahan sampah" },
-  { nama: "Landfill", ikon: "landscape", arti: "Penimbunan sampah" },
-] as const;
+const jalurPengolahan = "Jalur 1 · Waste Processing";
+const jalurPenimbunan = "Jalur 2 · Landfill";
 
 const landfill: PinKawasan = {
-  id: 3,
+  id: 7,
   nama: "Landfill",
   ikon: "landscape",
   x: 50,
   y: 50,
-  isi: "Truk menuju area penimbunan dan menurunkan muatannya di titik yang diarahkan petugas. Alat berat meratakan dan memadatkan sampah di area tersebut.",
+  isi: "Dari jembatan timbang, truk yang menuju landfill langsung ke area penimbunan. Pengemudi menurunkan muatan di titik yang diarahkan petugas. Alat berat meratakan dan memadatkan sampah di area tersebut.",
   hasil: "Muatan ditimbun di area landfill",
 };
 
 export function PerjalananSampah({ tahap: semua }: { tahap: PinKawasan[] }) {
   const { daftar, visual, urutan } = useTahapCerita();
   const minimGerak = useReducedMotion();
-  const [pilihan, pilih] = useState<(typeof tujuan)[number]["nama"]>();
-  const tahap =
-    pilihan === "Waste Processing"
-      ? semua
-      : [...semua.slice(0, 2), ...(pilihan ? [landfill] : [])];
-  const aktif = tahap[Math.min(urutan, tahap.length - 1)];
-
-  function lanjut(nama: typeof pilihan) {
-    pilih(nama);
-    requestAnimationFrame(() => {
-      const langkah = daftar.current?.children[nama ? 2 : 1] as
-        HTMLElement | undefined;
-      langkah?.focus({ preventScroll: true });
-      langkah?.scrollIntoView({
-        behavior: minimGerak ? "instant" : "smooth",
-        block: "center",
-      });
-    });
-  }
+  const tahap = [...semua, landfill];
+  const aktif = tahap[urutan];
+  const jalur =
+    aktif === landfill ? jalurPenimbunan : urutan >= 2 ? jalurPengolahan : null;
   const skala = 2.3;
   return (
     <div className="cerita-sampah">
@@ -86,7 +68,7 @@ export function PerjalananSampah({ tahap: semua }: { tahap: PinKawasan[] }) {
             transition={{ duration: minimGerak ? 0 : 0.45 }}
             className="absolute inset-0"
           >
-            {pilihan === "Landfill" && (
+            {urutan >= semua.length - 1 && (
               <Image
                 src={gambarLandfill}
                 placeholder="blur"
@@ -100,11 +82,16 @@ export function PerjalananSampah({ tahap: semua }: { tahap: PinKawasan[] }) {
             aria-hidden="true"
             className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/80 to-transparent px-4 pb-4 pt-12 sm:px-6"
           >
+            {jalur && (
+              <p className="mb-1 text-xs font-semibold text-light-green">
+                {jalur}
+              </p>
+            )}
             <div className="flex items-center gap-3 font-semibold">
               <span className="font-mono text-light-green">
-                {String(aktif.id).padStart(2, "0")}
+                {String(urutan + 1).padStart(2, "0")}
               </span>
-              {aktif.nama}
+              {aktif === landfill ? "Area penimbunan" : aktif.nama}
             </div>
             <div className="flex gap-1.5 mt-3">
               {tahap.map((t, i) => (
@@ -123,16 +110,15 @@ export function PerjalananSampah({ tahap: semua }: { tahap: PinKawasan[] }) {
       </figure>
       <ol ref={daftar}>
         {tahap.map((t, i) => (
-          <li
-            tabIndex={-1}
-            className="scroll-mt-[42svh] lg:scroll-mt-20"
-            key={t.nama}
-            aria-current={urutan === i ? "step" : undefined}
-          >
+          <li key={t.id} aria-current={urutan === i ? "step" : undefined}>
             <div>
               <div className="flex items-center gap-3 text-light-green text-xs font-semibold uppercase tracking-widest">
-                <Icon name={t.ikon} className="text-[24px]" /> Tahap {t.id}{" "}
-                {pilihan && `dari ${tahap.length}`}
+                <Icon name={t.ikon} className="text-[24px]" />
+                {i < 2
+                  ? "Sebelum bongkar muatan"
+                  : t === landfill
+                    ? jalurPenimbunan
+                    : jalurPengolahan}
               </div>
               <h3 className="mt-4 text-2xl lg:text-3xl tracking-tight font-semibold">
                 {t.nama}
@@ -143,38 +129,30 @@ export function PerjalananSampah({ tahap: semua }: { tahap: PinKawasan[] }) {
                 {t.hasil}
               </p>
               {i === 1 && (
-                <fieldset className="mt-6 grid gap-2">
-                  <legend className="mb-3 font-semibold">
-                    Setelah ditimbang, truk mau ke mana?
-                  </legend>
-                  {tujuan.map(({ nama, ikon, arti }) => (
-                    <button
-                      type="button"
-                      key={nama}
-                      aria-pressed={pilihan === nama}
-                      onClick={() => lanjut(nama)}
-                      className="flex items-center gap-3 border border-white/40 p-3 rounded-xl text-left hover:bg-white/15 aria-pressed:bg-light-green aria-pressed:text-deep-forest focus-visible:outline-white"
-                    >
-                      <Icon name={ikon} />
-                      <span className="flex-1 font-semibold">
-                        {nama}
-                        <span className="block text-sm font-normal">
-                          {arti}
-                        </span>
-                      </span>
-                      <Icon name="arrow_forward" />
-                    </button>
-                  ))}
-                </fieldset>
-              )}
-              {pilihan && i === tahap.length - 1 && (
-                <button
-                  type="button"
-                  onClick={() => lanjut(undefined)}
-                  className="mt-6 underline underline-offset-4"
-                >
-                  Kembali dan pilih tujuan lain
-                </button>
+                <div className="mt-6 border-t border-white/25 pt-5">
+                  <p className="font-semibold">
+                    Dari sini, truk menuju salah satu dari dua lokasi.
+                  </p>
+                  <dl className="mt-4 space-y-3 text-sm">
+                    {[
+                      [
+                        jalurPengolahan,
+                        "Sampah dipilah untuk diolah menjadi energi.",
+                      ],
+                      [jalurPenimbunan, "Sampah dibawa ke area penimbunan."],
+                    ].map(([nama, arti]) => (
+                      <div
+                        key={nama}
+                        className="border-l-2 border-light-green pl-3"
+                      >
+                        <dt className="font-semibold text-light-green">
+                          {nama}
+                        </dt>
+                        <dd className="mt-1 text-white/85">{arti}</dd>
+                      </div>
+                    ))}
+                  </dl>
+                </div>
               )}
             </div>
           </li>
