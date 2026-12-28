@@ -106,8 +106,8 @@ export default async function Beranda() {
           <div className="max-w-6xl mx-auto px-4 sm:px-6 py-16">
             <Gelombang atas />
             <p className="text-xs font-bold uppercase tracking-widest text-light-green">02 · Teknologi pengolahan sampah</p>
-            <h2 id="judul-teknologi" className="font-headline text-headline-lg mt-3">Dari sampah menjadi listrik</h2>
-            <p className="mt-3 max-w-2xl text-body-lg text-pure-white/85">Ke mana muatan truk pergi setelah melewati gerbang? Gulir untuk mengikuti sebagian sampah yang dipilih sebagai bahan bakar PLTSa Putri Cempo.</p>
+            <h2 id="judul-teknologi" className="font-headline text-headline-lg mt-3">Ke mana truk setelah ditimbang?</h2>
+            <p className="mt-3 max-w-2xl text-body-lg text-pure-white/85">Ikuti truk dari gerbang Putri Cempo. Di jembatan timbang, pilih tujuan untuk melihat perjalanan muatannya.</p>
             <a href="#alur" className="mt-4 inline-flex items-center gap-2 text-sm text-light-green hover:underline">Langsung ke penimbangan <Icon name="keyboard_double_arrow_down" /></a>
             <PerjalananSampah tahap={tahap} />
             <div className="mt-9 flex flex-wrap gap-x-5 gap-y-3 border-t border-white/20 pt-5 text-body-sm text-light-green">
