@@ -29,5 +29,6 @@ export async function kelola(id: number | null, form: FormData) {
   }
   revalidatePath("/kelola-publikasi");
   revalidatePath("/publikasi", "layout");
+  revalidatePath("/sitemap.xml");
   return null;
 }
