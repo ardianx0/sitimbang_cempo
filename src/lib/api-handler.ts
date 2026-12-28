@@ -27,7 +27,7 @@ export function asalDiizinkan(req: NextRequest): boolean {
 
 /** Pembungkus Route Handler: sesi, CSRF, dan bentuk error konsisten `{ error: { code, message } }`. */
 export function route<P = Record<string, never>>(fn: (c: Ctx<P>) => Promise<Response | object>, opsi: Opsi = {}) {
-  return async (req: NextRequest, ctx?: { params: Promise<P> }): Promise<Response> => {
+  return async (req: NextRequest, ctx: { params: Promise<P> }): Promise<Response> => {
     try {
       if (!asalDiizinkan(req)) return jsonError("ASAL_DITOLAK", "Permintaan ditolak (asal tidak valid).", 403);
       const session = await bacaSesi(req);

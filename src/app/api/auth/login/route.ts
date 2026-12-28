@@ -28,7 +28,7 @@ const prosesLogin = route(
 
 // Formulir HTML tetap bekerja sebelum React siap. Klien API tetap mendapat JSON.
 export async function POST(req: NextRequest) {
-  const res = await prosesLogin(req);
+  const res = await prosesLogin(req, { params: Promise.resolve({}) });
   if (!isForm(req)) return res;
   const lokasi = res.ok ? "/dashboard?masuk=1" : `/login?galat=${res.status}`;
   const headers = new Headers({ Location: lokasi, "Cache-Control": "no-store" });
