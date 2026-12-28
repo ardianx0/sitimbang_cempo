@@ -219,3 +219,12 @@ export type User = typeof users.$inferSelect;
 export type TransaksiTimbang = typeof transaksiTimbang.$inferSelect;
 export type KoreksiTransaksi = typeof koreksiTransaksi.$inferSelect;
 export type TiketCounter = typeof tiketCounter.$inferSelect;
+
+export const artikel = pgTable("sitimbang_artikel", {
+  id: serial("id").primaryKey(),
+  judul: text("judul").notNull(),
+  ringkasan: text("ringkasan").notNull(),
+  isi: text("isi").notNull(),
+  terbitPada: timestamp("terbit_pada", { withTimezone: true }),
+  diperbarui: timestamp("diperbarui", { withTimezone: true }).notNull().defaultNow(),
+});
