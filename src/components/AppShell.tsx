@@ -24,6 +24,7 @@ const NAV = [
       { href: "/kelompok-armada", label: "Kelompok Armada", ikon: "groups" },
     ],
   },
+  { grup: "Konten Publik", item: [{ href: "/kelola-publikasi", label: "Kelola Publikasi", ikon: "article" }] },
   { grup: "Pengaturan", item: [{ href: "/pengaturan-akun", label: "Pengaturan Akun", ikon: "manage_accounts" }] },
 ];
 

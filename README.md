@@ -106,3 +106,7 @@ Jika Neon tidak tersedia, foto dan logo memakai salinan lokal di `public/`. PDF 
 | peninjauan.jpg | [Pemkot Surakarta, November 2026](https://surakarta.go.id/detail-berita/wamen-lh-tinjau-tpa-putri-cempo-soroti-operasional-pltsa-dan-mitigasi-kebakaran-3057) |
 | cempo-diagram.pdf | [Jurnal Bengawan Solo](https://jurnal.surakarta.go.id/index.php/jbs/article/download/23/42/132) |
 | cempo-kajian.pdf | [BRIDA Surakarta](https://brida.surakarta.go.id/e-riset/uploads/riset/Laporan_Akhir_PLTSa_Surakarta_2023.pdf) |
+
+## Publikasi Putri Cempo
+
+Jalankan `npm run db:migrate` dengan koneksi Neon yang dikonfigurasi untuk membuat tabel `sitimbang_artikel`. Admin aktif dapat membuka `/kelola-publikasi` untuk membuat, mengedit, menerbitkan, menarik, atau menghapus artikel. Pilih status Draf untuk menyembunyikan artikel dari daftar dan halaman detail publik. Daftar di `/publikasi` diurutkan berdasarkan tanggal terbit terbaru.
