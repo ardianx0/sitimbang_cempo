@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import ilustrasi from "../../public/putri-cempo/jelajah.webp";
+import gambarLandfill from "../../public/putri-cempo/landfill.webp";
 import Image from "next/image";
 import { motion, useReducedMotion } from "framer-motion";
 import { useTahapCerita } from "./useTahapCerita";
@@ -71,6 +72,7 @@ export function PerjalananSampah({ tahap: semua }: { tahap: PinKawasan[] }) {
           >
             <Image
               src={ilustrasi}
+              aria-hidden={aktif === landfill}
               placeholder="blur"
               sizes="(min-width: 1024px) 1450px, 950px"
               fill
@@ -78,36 +80,21 @@ export function PerjalananSampah({ tahap: semua }: { tahap: PinKawasan[] }) {
             />
           </motion.div>
           <motion.div
-            aria-hidden="true"
+            aria-hidden={aktif !== landfill}
             initial={false}
             animate={{ opacity: aktif === landfill ? 1 : 0 }}
             transition={{ duration: minimGerak ? 0 : 0.45 }}
             className="absolute inset-0"
           >
-            <svg viewBox="0 0 600 400" className="w-full h-full">
-              <rect width="600" height="400" fill="#c3eced" />
-              <circle cx="457" cy="93" r="48" fill="#fff6c4" />
-              <path
-                fill="#85bd91"
-                d="M0 167Q90 60 221 160T420 146T600 125V400H0Z"
+            {pilihan === "Landfill" && (
+              <Image
+                src={gambarLandfill}
+                placeholder="blur"
+                sizes="(min-width: 1024px) 630px, (max-width: 480px) 100vw, 480px"
+                fill
+                alt="Truk menurunkan sampah dan buldoser meratakannya di area penimbunan Putri Cempo"
               />
-              <path fill="#397659" d="M0 210Q130 150 300 215T600 178V400H0Z" />
-              <path
-                fill="#956745"
-                d="M0 270L90 240H235L300 199H438L600 259V400H0Z"
-              />
-              <path
-                fill="#c59768"
-                d="M0 294L110 258H258L315 218H444L600 278V304L451 240H329L273 280H112L0 318Z"
-              />
-              <g transform="translate(285 112)">
-                <rect y="56" width="124" height="32" rx="16" fill="#243b39" />
-                <path fill="#ffbd41" d="M5 56V30H54V0H95L108 35H121V56Z" />
-                <path fill="#335b59" d="M62 8H89L97 30H62Z" />
-                <path stroke="#eca433" strokeWidth="10" d="M107 54L145 72" />
-                <path fill="#455855" d="M135 40H149L164 88H141Z" />
-              </g>
-            </svg>
+            )}
           </motion.div>
           <div
             aria-hidden="true"
