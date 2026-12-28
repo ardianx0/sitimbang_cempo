@@ -1,6 +1,7 @@
+import type { Tujuan } from "@/lib/tujuan";
 import { and, desc, eq, gte, ilike, lte, or, sql, type SQL } from "drizzle-orm";
 import { db } from "@/server/db/client";
-import { armada, koreksiTransaksi, perangkatTimbang, transaksiTimbang } from "@/server/db/schema";
+import { armada, koreksiTransaksi, perangkatTimbang, transaksiTimbang, tujuanSampah } from "@/server/db/schema";
 import { AppError, notFound } from "@/server/errors";
 import { normalizeNoPol, tanggalWIB } from "@/lib/format";
 import { getArmada, ubahBeratKosong } from "./armada";
@@ -44,6 +45,7 @@ export async function pratinjauLoket(armadaId: string) {
 // ─── Buat transaksi ───────────────────────────────────────────────────────────
 
 export type BuatInput = {
+  tujuan: Tujuan;
   armadaId: string;
   sumber: "TIMBANGAN" | "MANUAL";
   beratKotorKg: number;
@@ -86,6 +88,10 @@ export async function buatTransaksi(input: BuatInput, user: Pengguna) {
   const perangkatId = input.sumber === "TIMBANGAN" ? ((await getPerangkatUtama())?.id ?? null) : null;
 
   return db.transaction(async (tx) => {
+    // Tahan status dan nama tujuan sampai tiket selesai disimpan.
+    const [tujuan] = await tx.select({ nama: tujuanSampah.nama }).from(tujuanSampah)
+      .where(and(eq(tujuanSampah.kode, input.tujuan), eq(tujuanSampah.aktif, true))).for("share");
+    if (!tujuan) throw new AppError("TUJUAN_NONAKTIF", "Tujuan tidak tersedia. Pilih tujuan lain.", 409, { field: "tujuan" });
     // Serialisasi penomoran ritase per (armada, tanggal) → ritase_ke tidak ganda pada permintaan paralel.
     await tx.execute(sql`select pg_advisory_xact_lock(hashtextextended(${input.armadaId + "|" + tanggal}, 0))`);
     const ritaseKe = await ritaseBerikut(input.armadaId, tanggal, tx);
@@ -111,6 +117,8 @@ export async function buatTransaksi(input: BuatInput, user: Pengguna) {
         beratTaraKg: tara,
         beratNettoKg: netto,
         beratKosongRefKg: tara,
+        tujuan: input.tujuan,
+        tujuanNama: tujuan.nama,
         sumber: input.sumber,
         alasanManual: input.sumber === "MANUAL" ? (input.keterangan ?? "").trim() : null,
         status: "TERSIMPAN",

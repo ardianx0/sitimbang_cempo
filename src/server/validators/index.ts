@@ -114,6 +114,7 @@ export const KETERANGAN_MANUAL_DEFAULT = "Perangkat bermasalah";
 export const transaksiBuatSchema = z
   .object({
     armadaId: z.uuid("Armada tidak valid"),
+    tujuan: z.string().trim().min(1, "Pilih tujuan sampah.").max(64),
     sumber: z.enum(["TIMBANGAN", "MANUAL"]),
     beratKotorKg: beratSchema("Berat kotor"),
     keterangan: z.string().trim().max(300).optional().nullable(),

@@ -136,6 +136,16 @@ export const users = pgTable("users", {
     .defaultNow(),
 });
 
+export const tujuanSampah = pgTable("master_tujuan_sampah", {
+  kode: text("kode").primaryKey(),
+  nama: text("nama").notNull(),
+  keterangan: text("keterangan"),
+  aktif: boolean("aktif").notNull().default(true),
+  urutan: serial("urutan").notNull(),
+}, (t) => [
+  uniqueIndex("tujuan_nama_unik").on(sql`lower(${t.nama})`),
+]);
+
 export const transaksiTimbang = pgTable(
   "transaksi_timbang",
   {
@@ -161,6 +171,8 @@ export const transaksiTimbang = pgTable(
     /** Snapshot berat kosong dari data kendaraan saat transaksi (sama dengan tara yang dipakai). */
     beratKosongRefKg: integer("berat_kosong_ref_kg"),
     // Metadata
+    tujuan: text("tujuan").references(() => tujuanSampah.kode),
+    tujuanNama: text("tujuan_nama"),
     sumber: sumberTransaksiEnum("sumber").notNull(),
     alasanManual: text("alasan_manual"),
     status: statusTransaksiEnum("status").notNull().default("TERSIMPAN"),

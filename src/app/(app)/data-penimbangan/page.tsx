@@ -1,4 +1,7 @@
 "use client";
+import { PilihTujuan } from "@/components/PilihTujuan";
+import type { Tujuan } from "@/lib/tujuan";
+
 import { useState, type FormEvent } from "react";
 import { Alert } from "@/components/Alert";
 import { Button, buttonClass } from "@/components/Button";
@@ -82,6 +85,8 @@ function ModalManual({ buka, onTutup, onSimpan }: { buka: boolean; onTutup: () =
   const [plat, setPlat] = useState("");
   const [cari, setCari] = useState<ArmadaDetail[] | null>(null);
   const [pilih, setPilih] = useState<ArmadaDetail | null>(null);
+  const [versiTujuan, muatUlangTujuan] = useState(0);
+  const [tujuan, setTujuan] = useState<Tujuan | null>(null);
   const [kotor, setKotor] = useState("");
   const [tara, setTara] = useState("");
   const [ket, setKet] = useState("");
@@ -90,11 +95,11 @@ function ModalManual({ buka, onTutup, onSimpan }: { buka: boolean; onTutup: () =
   const [peringatan, setPeringatan] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
 
-  const tutup = () => { setPlat(""); setCari(null); setPilih(null); setKotor(""); setTara(""); setKet(""); setGalat(null); setFg({}); setPeringatan(null); onTutup(); };
+  const tutup = () => { setPlat(""); setCari(null); setPilih(null); setTujuan(null); setKotor(""); setTara(""); setKet(""); setGalat(null); setFg({}); setPeringatan(null); onTutup(); };
   const butuhTara = !!pilih && !pilih.beratKosongKg;
 
   async function cariPlat(e: FormEvent) {
-    e.preventDefault(); setGalat(null); setPilih(null);
+    e.preventDefault(); setGalat(null); setPilih(null); setTujuan(null);
     try {
       const r = await apiFetch<{ hasil: ArmadaDetail[] }>(`/api/armada/cari${qs({ plat })}`);
       let h = r.hasil;
@@ -105,14 +110,16 @@ function ModalManual({ buka, onTutup, onSimpan }: { buka: boolean; onTutup: () =
   }
 
   async function simpan(konfirmasi: boolean) {
-    if (!pilih) return;
+    if (!pilih || !tujuan) return;
     setLoading(true); setGalat(null); setFg({});
     try {
-      await apiFetch("/api/transaksi", { method: "POST", json: { armadaId: pilih.id, sumber: "MANUAL", beratKotorKg: kotor, keterangan: ket || pengaturan.keteranganManual, ...(butuhTara ? { beratKosongKg: tara } : {}), konfirmasiPeringatan: konfirmasi } });
+      await apiFetch("/api/transaksi", { method: "POST", json: { armadaId: pilih.id, tujuan, sumber: "MANUAL", beratKotorKg: kotor, keterangan: ket || pengaturan.keteranganManual, ...(butuhTara ? { beratKosongKg: tara } : {}), konfirmasiPeringatan: konfirmasi } });
       tutup(); onSimpan();
     } catch (err) {
       if (err instanceof ApiError) {
-        if (err.code === "NETTO_TIDAK_WAJAR") setPeringatan(err.message);
+        if (err.code === "TUJUAN_NONAKTIF") {
+          setPeringatan(null); setTujuan(null); muatUlangTujuan(v => v + 1); setGalat(err.message);
+        } else if (err.code === "NETTO_TIDAK_WAJAR") setPeringatan(err.message);
         else if (err.code === "TARA_KOSONG") { setGalat(err.message); setFg({ beratKosongKg: "Wajib diisi" }); }
         else { setGalat(err.message); setFg(err.details?.fields ?? (err.details?.field ? { [err.details.field]: err.message } : {})); }
       } else setGalat("Gagal menyimpan.");
@@ -137,11 +144,12 @@ function ModalManual({ buka, onTutup, onSimpan }: { buka: boolean; onTutup: () =
           {pilih && <Alert nada="success"><b className="font-mono">{pilih.noPol ?? "Tanpa plat"}</b> · {pilih.kelompokNama} · {pilih.kelurahanAsal ?? pilih.namaRute ?? "—"} · berat kosong {pilih.beratKosongKg ? formatBerat(pilih.beratKosongKg) : "belum terdata"}</Alert>}
           <Field label="Berat Kotor (kg)" wajib htmlFor="mn" galat={fg.beratKotorKg}><Input id="mn" inputMode="numeric" value={kotor} onChange={(e) => setKotor(e.target.value.replace(/[^\d]/g, ""))} className="font-mono text-mono-md" /></Field>
           {butuhTara && <Field label="Berat Kosong (kg)" wajib htmlFor="mt" galat={fg.beratKosongKg} bantuan="Belum terdata — akan disimpan ke data kendaraan."><Input id="mt" inputMode="numeric" value={tara} onChange={(e) => setTara(e.target.value.replace(/[^\d]/g, ""))} className="font-mono text-mono-md" /></Field>}
+          <PilihTujuan key={versiTujuan} nilai={tujuan} pilih={setTujuan} sibuk={loading || !pilih} />
           <Field label="Keterangan" wajib htmlFor="ma" galat={fg.keterangan}><Textarea id="ma" rows={2} value={ket} placeholder={pengaturan.keteranganManual} onChange={(e) => setKet(e.target.value)} /></Field>
           {galat && <Alert nada="error">{galat}</Alert>}
           <div className="flex justify-end gap-2.5">
             <Button variant="secondary" onClick={tutup}>Batal</Button>
-            <Button icon="save" loading={loading} disabled={!pilih || !kotor || (butuhTara && !tara)} onClick={() => simpan(false)}>Simpan</Button>
+            <Button icon="save" loading={loading} disabled={!pilih || !tujuan || !kotor || (butuhTara && !tara)} onClick={() => simpan(false)}>Simpan</Button>
           </div>
         </div>
       </Modal>

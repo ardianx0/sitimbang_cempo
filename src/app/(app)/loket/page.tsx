@@ -1,4 +1,6 @@
 "use client";
+import { PilihTujuan } from "@/components/PilihTujuan";
+import { namaTujuan, type Tujuan } from "@/lib/tujuan";
 import Link from "next/link";
 import { useCallback, useEffect, useRef, useState, type FormEvent } from "react";
 import { Alert } from "@/components/Alert";
@@ -15,7 +17,7 @@ import { formatBerat, formatJamWIB, formatWaktuWIB, hariIniWIB, normalizeNoPol }
 import { useApi } from "@/lib/use-api";
 import type { ArmadaDetail } from "@/server/services/armada";
 
-type Hasil = { id: string; noTiket: string; ritaseKe: number; beratNettoKg: number; beratBrutoKg: number | null; beratKosongRefKg: number | null; noPol: string | null; sumber: "TIMBANGAN" | "MANUAL" | "IMPOR"; waktuPerangkat: string | null; tanggal: string };
+type Hasil = { tujuanNama: string | null; id: string; noTiket: string; ritaseKe: number; beratNettoKg: number; beratBrutoKg: number | null; beratKosongRefKg: number | null; noPol: string | null; sumber: "TIMBANGAN" | "MANUAL" | "IMPOR"; waktuPerangkat: string | null; tanggal: string };
 type Pratinjau = { ritaseKe: number; noTiketBerikut: string };
 type ListT = { items: (Hasil & { operatorNama: string })[]; total: number };
 
@@ -77,6 +79,8 @@ export default function LoketPage() {
   const [taraModal, setTaraModal] = useState(false);
   const [taraInput, setTaraInput] = useState("");
   const [simpanTara, setSimpanTara] = useState(true);
+  const [versiTujuan, muatUlangTujuan] = useState(0);
+  const [tujuan, setTujuan] = useState<Tujuan | null>(null);
   const [tersimpan, setTersimpan] = useState<Hasil | null>(null);
 
   const hariIni = useApi<ListT>(`/api/transaksi${qs({ tanggal: hariIniWIB(), perPage: 10 })}`);
@@ -93,6 +97,7 @@ export default function LoketPage() {
     if (bruto === null || bruto <= 0) return otomatis ? "Menunggu beban di timbangan." : "Masukkan berat kotor dalam kilogram.";
     if (netto !== null && netto <= 0) return "Berat kotor harus lebih besar dari berat kosong.";
     if (!otomatis && keterangan.trim().length < 3) return "Isi keterangan minimal tiga karakter.";
+    if (!tujuan) return "Pilih tujuan sampah sebelum menyimpan.";
     return null;
   }
   const petunjuk = alasanBelumSiap();
@@ -114,11 +119,12 @@ export default function LoketPage() {
 
   const reset = useCallback(() => {
     setPlat(""); setKandidat(null); setAlternatif(false); setArmada(null); setPaksaManual(false); setBrutoManual("");
-    setGalat(null); setFg({}); setPeringatan(null); setTaraModal(false); setTaraInput(""); setSimpanTara(true); setTersimpan(null);
+    setGalat(null); setFg({}); setPeringatan(null); setTaraModal(false); setTaraInput(""); setSimpanTara(true); setTersimpan(null); setTujuan(null);
     setTimeout(() => platRef.current?.focus(), 50);
   }, []);
 
   function pilih(a: ArmadaDetail) {
+    setTujuan(null);
     setArmada(a);
     setKandidat(null);
     setGalat(null);
@@ -168,13 +174,13 @@ export default function LoketPage() {
   }
 
   async function simpan(opsi: { konfirmasi?: boolean; taraBaru?: number } = {}) {
-    if (!armada || bruto === null || menyimpan || !bisaSimpan) return;
+    if (!armada || !tujuan || bruto === null || menyimpan || !bisaSimpan) return;
     setMenyimpan(true); setGalat(null); setFg({});
     try {
       const t = await apiFetch<Hasil>("/api/transaksi", {
         method: "POST",
         json: {
-          armadaId: armada.id, sumber: otomatis ? "TIMBANGAN" : "MANUAL", beratKotorKg: bruto,
+          armadaId: armada.id, tujuan, sumber: otomatis ? "TIMBANGAN" : "MANUAL", beratKotorKg: bruto,
           ...(otomatis ? {} : { keterangan }),
           ...(opsi.taraBaru ? { beratKosongKg: opsi.taraBaru, simpanBeratKosong: simpanTara } : {}),
           konfirmasiPeringatan: !!opsi.konfirmasi,
@@ -184,7 +190,9 @@ export default function LoketPage() {
       void hariIni.reload();
     } catch (err) {
       if (err instanceof ApiError) {
-        if (err.code === "TARA_KOSONG") setTaraModal(true);
+        if (err.code === "TUJUAN_NONAKTIF") {
+          setPeringatan(null); setTaraModal(false); setTujuan(null); muatUlangTujuan(v => v + 1); setGalat(err.message);
+        } else if (err.code === "TARA_KOSONG") setTaraModal(true);
         else if (err.code === "NETTO_TIDAK_WAJAR") setPeringatan(err.message);
         else { setGalat(err.message); setFg(err.details?.fields ?? (err.details?.field ? { [err.details.field]: err.message } : {})); setTaraModal(false); }
       } else setGalat("Gagal menyimpan transaksi.");
@@ -197,6 +205,7 @@ export default function LoketPage() {
     { key: "r", header: "Ritase", render: (r) => `Ke-${r.ritaseKe}` },
     { key: "b", header: "Kotor", align: "right", className: "font-mono text-mono-md text-right", render: (r) => (r.beratBrutoKg ? formatBerat(r.beratBrutoKg) : "—") },
     { key: "n", header: "Netto", align: "right", className: "font-mono text-mono-md text-right", render: (r) => formatBerat(r.beratNettoKg) },
+    { key: "tujuan", header: "Tujuan", render: (r) => namaTujuan(r.tujuanNama) },
     { key: "s", header: "Sumber", render: (r) => badgeSumber(r.sumber) },
     { key: "j", header: "Jam", render: (r) => (r.waktuPerangkat ? formatJamWIB(r.waktuPerangkat) : "—") },
   ];
@@ -348,6 +357,7 @@ export default function LoketPage() {
                       </Field>
                     </>
                   )}
+                  <PilihTujuan key={versiTujuan} nilai={tujuan} pilih={setTujuan} sibuk={menyimpan} />
                   {petunjuk && <p role="status" className={`text-body-sm ${netto !== null && netto <= 0 ? "text-error" : "text-light-on-surface-variant"}`}>{petunjuk}</p>}
                   {galat && <Alert nada="error">{galat}</Alert>}
                   <Button icon="save" onClick={() => simpan()} loading={menyimpan} disabled={!bisaSimpan} className="h-12 rounded-xl">Simpan Transaksi</Button>
@@ -382,6 +392,7 @@ export default function LoketPage() {
             </div>
             <dl className="grid grid-cols-2 gap-3 bg-light-surface-container-low rounded-lg p-4 font-body text-body-sm">
               <dt className="text-light-on-surface-variant">No. Polisi</dt><dd className="text-right font-mono text-mono-md">{tersimpan.noPol ?? "Tanpa plat"}</dd>
+              <dt className="text-light-on-surface-variant">Tujuan</dt><dd className="text-right font-semibold">{namaTujuan(tersimpan.tujuanNama)}</dd>
               <dt className="text-light-on-surface-variant">Berat Kotor</dt><dd className="text-right font-mono text-mono-md">{tersimpan.beratBrutoKg ? formatBerat(tersimpan.beratBrutoKg) : "—"}</dd>
               <dt className="text-light-on-surface-variant">Berat Kosong</dt><dd className="text-right font-mono text-mono-md">{tersimpan.beratKosongRefKg ? formatBerat(tersimpan.beratKosongRefKg) : "—"}</dd>
               <dt className="font-label text-label-lg text-light-on-surface">Berat Netto</dt><dd className="text-right font-headline text-headline-md text-deep-forest">{formatBerat(tersimpan.beratNettoKg)}</dd>

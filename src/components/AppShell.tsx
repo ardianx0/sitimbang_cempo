@@ -14,6 +14,7 @@ const NAV = [
     item: [
       { href: "/loket", label: "Loket Penimbangan", ikon: "monitor_weight" },
       { href: "/data-penimbangan", label: "Data Penimbangan", ikon: "receipt_long" },
+      { href: "/tujuan-sampah", label: "Tujuan Sampah", ikon: "alt_route" },
       { href: "/riwayat", label: "Riwayat Penimbangan", ikon: "history" },
     ],
   },

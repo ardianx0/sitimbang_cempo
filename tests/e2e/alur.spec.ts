@@ -58,8 +58,11 @@ test("Loket (timbangan terhubung/simulasi): plat → data kendaraan → berat ot
   await expect(page.getByText("Stabil", { exact: true })).toBeVisible({ timeout: 10_000 }); // simulator: belum stabil → stabil
   await expect(page.getByText("= Berat Netto")).toBeVisible();
   await page.screenshot({ path: "test-results/loket.png", fullPage: true });
+  await expect(page.getByRole("button", { name: "Simpan Transaksi" })).toBeDisabled();
+  await page.getByRole("radio", { name: /Waste Processing/ }).check();
   await page.getByRole("button", { name: "Simpan Transaksi" }).click();
   await expect(page.getByRole("dialog", { name: "Data Tersimpan" })).toBeVisible();
+  await expect(page.getByRole("dialog")).toContainText("Waste Processing");
   await expect(page.getByRole("dialog")).toContainText(/TKT-\d{8}-0001/);
   await page.getByRole("button", { name: "Timbang Berikutnya" }).click();
   await expect(page.getByLabel("Ketik nomor polisi")).toHaveValue("");
@@ -78,6 +81,8 @@ test("Loket (timbangan belum terhubung): input manual, keterangan bawaan 'Perang
   const tara = Number((await page.getByText("Berat Kosong (tara)").locator("xpath=following-sibling::dd").innerText()).replace(/\D/g, ""));
   await page.getByLabel("Berat kotor (kg)").fill(String(tara + 1500));
   await expect(page.getByText("1.500 kg").first()).toBeVisible(); // netto = kotor − kosong
+  await expect(page.getByRole("button", { name: "Simpan Transaksi" })).toBeDisabled();
+  await page.getByRole("radio", { name: /Landfill/ }).check();
   await page.getByRole("button", { name: "Simpan Transaksi" }).click();
   await page.getByRole("link", { name: /Detail & Cetak/ }).click();
   await expect(page.getByText("Terarsip").first()).toBeVisible();
@@ -100,6 +105,8 @@ test("Loket: kendaraan tanpa berat kosong memunculkan popup; setelah diisi, ters
   await page.getByRole("button", { name: "Cari Kendaraan" }).click();
   await expect(page.getByText(/belum terdata/).first()).toBeVisible();
   await page.getByLabel("Berat kotor (kg)").fill("4000");
+  await expect(page.getByRole("button", { name: "Simpan Transaksi" })).toBeDisabled();
+  await page.getByRole("radio", { name: /Waste Processing/ }).check();
   await page.getByRole("button", { name: "Simpan Transaksi" }).click();
   const dlg = page.getByRole("dialog", { name: "Berat kosong belum terdata" });
   await expect(dlg).toBeVisible();
@@ -132,4 +139,40 @@ test("login sebelum JavaScript siap tetap membuka dashboard dengan sesi aktif", 
   await expect(page.getByText("Total Armada Terdaftar")).toBeVisible();
   await page.reload();
   await expect(page.getByText("Total Armada Terdaftar")).toBeVisible();
+});
+
+test("grafik tujuan ditampilkan di dashboard dan analitik publik", async ({ page }) => {
+  await masuk(page, "manual");
+  for (const url of ["/dashboard", "/analitik?periode=7hari"]) {
+    await page.goto(url);
+    const grafik = page.locator("section").filter({ has: page.getByRole("heading", { name: "Tujuan sampah" }) }).last();
+    await expect(grafik).toContainText("Waste Processing");
+    await expect(grafik).toContainText("Landfill");
+    await expect(grafik).toContainText("ritase");
+  }
+});
+
+test("admin menambah tujuan yang langsung tersedia di loket dan kedua grafik", async ({page}) => {
+  await masuk(page,"manual");
+  await page.getByRole("link",{name:"Tujuan Sampah"}).click();
+  await page.getByRole("button",{name:"Tambah tujuan"}).click();
+  const nama = "Pengomposan " + Date.now();
+  await page.getByLabel(/Nama tujuan/).fill(nama);
+  await page.getByRole("button",{name:"Simpan tujuan"}).click();
+  await expect(page.getByText(nama)).toBeVisible();
+  await page.goto("/loket");
+  const plat=await platUnik();
+  await page.getByLabel("Ketik nomor polisi").fill(plat);
+  await page.getByRole("button",{name:"Cari Kendaraan"}).click();
+  const tara=Number((await page.getByText("Berat Kosong (tara)").locator("xpath=following-sibling::dd").innerText()).replace(/\D/g,""));
+  await page.getByLabel("Berat kotor (kg)").fill(String(tara+1000));
+  await page.getByRole("radio",{name:nama}).check();
+  await page.getByRole("button",{name:"Simpan Transaksi"}).click();
+  await expect(page.getByRole("dialog")).toContainText(nama);
+  for(const url of ["/dashboard","/analitik"]){
+    await page.goto(url);
+    const baris=page.getByRole("listitem").filter({hasText:nama});
+    await expect(baris).toContainText("1.000 kg");
+    await expect(baris).toContainText("1 ritase");
+  }
 });

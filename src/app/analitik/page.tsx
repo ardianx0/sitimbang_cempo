@@ -12,9 +12,9 @@ export const metadata = {
   alternates: { canonical: "/analitik" },
 };
 
-const ringkasan = unstable_cache(getRingkasan, ["ringkasan-v1"], { revalidate: 60 });
-const tren = unstable_cache(getGrafik, ["tren-v1"], { revalidate: 60 });
-const distribusi = unstable_cache(getDistribusi, ["distribusi-v1"], { revalidate: 60 });
+const ringkasan = unstable_cache(getRingkasan, ["ringkasan-tujuan-v3"], { revalidate: 60, tags: ["analitik-timbang"] });
+const tren = unstable_cache(getGrafik, ["tren-v1"], { revalidate: 60, tags: ["analitik-timbang"] });
+const distribusi = unstable_cache(getDistribusi, ["distribusi-v1"], { revalidate: 60, tags: ["analitik-timbang"] });
 
 async function muatGrafik(periode: Periode, hari: string) {
   const [grafik, rincian] = await Promise.all([tren(hari), distribusi(periode, hari)]);

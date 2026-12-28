@@ -1,3 +1,4 @@
+import { GrafikTujuan } from "./GrafikTujuan";
 import type { ReactNode } from "react";
 import { BatangVertikal } from "./BatangVertikal";
 import { EmptyState } from "./EmptyState";
@@ -68,7 +69,9 @@ export function Ringkasan({ data: d, periode }: { data?: Awaited<ReturnType<type
           </>
         )}
       </section>
-
+      {d && <Panel judul="Tujuan sampah" deskripsi={`Berat netto dan ritase · ${p.judul}`}>
+        <GrafikTujuan data={d.perTujuan} />
+      </Panel>}
     </>
   );
 }

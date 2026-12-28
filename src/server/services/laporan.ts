@@ -1,3 +1,4 @@
+import { namaTujuan } from "@/lib/tujuan";
 import ExcelJS from "exceljs";
 import { asc, eq } from "drizzle-orm";
 import { db } from "@/server/db/client";
@@ -47,12 +48,12 @@ export async function bukaWorkbookTransaksi(rows: TrxExport, namaJudul: string, 
   const wb = new ExcelJS.Workbook();
   wb.creator = "SiTimbang Cempo";
   const ws = wb.addWorksheet("Penimbangan");
-  const kolom = ["No.", "No. Tiket", "Tanggal", "Waktu Perangkat (WIB)", "No. Polisi", "Sopir", "Kelompok Armada", "Kecamatan", "Kelurahan/Rute", "Berat Kotor (kg)", "Berat Kosong (kg)", "Berat Netto (kg)", "Sumber", "Status", "Catatan Audit", "Operator", "ID Audit"];
+  const kolom = ["No.", "No. Tiket", "Tanggal", "Waktu Perangkat (WIB)", "No. Polisi", "Sopir", "Kelompok Armada", "Kecamatan", "Kelurahan/Rute", "Berat Kotor (kg)", "Berat Kosong (kg)", "Berat Netto (kg)", "Sumber", "Status", "Catatan Audit", "Operator", "ID Audit", "Tujuan sampah"];
   judul(ws, namaJudul, `UPTD TPA Putri Cempo · DLH Kota Surakarta · ${keterangan}`, kolom.length);
   const h = ws.getRow(4);
   kolom.forEach((k, i) => (h.getCell(i + 1).value = k));
   headerRow(h);
-  const lebar = [6, 20, 12, 22, 14, 18, 20, 16, 20, 16, 16, 16, 12, 18, 14, 20, 20];
+  const lebar = [6, 20, 12, 22, 14, 18, 20, 16, 20, 16, 16, 16, 12, 18, 14, 20, 20, 22];
   lebar.forEach((w, i) => (ws.getColumn(i + 1).width = w));
   rows.forEach((t, i) => {
     const r = ws.addRow([
@@ -73,6 +74,7 @@ export async function bukaWorkbookTransaksi(rows: TrxExport, namaJudul: string, 
       t.terkoreksi ? "Terkoreksi" : "Terarsip",
       t.operatorNama,
       t.auditId,
+      namaTujuan(t.tujuanNama),
     ]);
     for (const c of [10, 11, 12]) r.getCell(c).numFmt = "#,##0";
     r.eachCell((c) => (c.border = garis));
@@ -134,6 +136,10 @@ export async function bukaWorkbookDashboard(d: DashboardData) {
     ["Rata-rata Ritase / Kendaraan", Number(d.kartu.rataRitasePerKendaraan.toFixed(2))],
     ["Total Armada Terdaftar", d.kartu.totalArmada],
     ["Total Sampah Bulan Ini (kg)", d.kartu.bulanIniKg],
+    ...d.perTujuan.flatMap<[string, number]>(x => [
+      [x.nama + " (kg)", x.kg],
+      [x.nama + " (ritase)", x.ritase],
+    ]),
   ];
   baris.forEach(([k, v], i) => {
     ws.getCell(4 + i, 1).value = k;

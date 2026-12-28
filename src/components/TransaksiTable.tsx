@@ -1,10 +1,12 @@
 "use client";
+import { namaTujuan } from "@/lib/tujuan";
 import Link from "next/link";
 import { badgeStatusTransaksi, badgeSumber, StatusBadge } from "./StatusBadge";
 import type { Kolom } from "./DataTable";
 import { formatBerat, formatJamWIB, formatTanggalStr } from "@/lib/format";
 
 export type TrxRow = {
+  tujuanNama: string | null;
   id: string; noTiket: string; tanggal: string; ritaseKe: number; noPol: string | null; sopir: string | null; kelompokNama: string | null;
   kecamatanNama: string | null; kelurahanAsal: string | null; beratNettoKg: number; sumber: "TIMBANGAN" | "MANUAL" | "IMPOR";
   status: "TERSIMPAN" | "MENUNGGU_VALIDASI"; waktuPerangkat: string | null; operatorNama: string; auditId: string; terkoreksi: boolean;
@@ -21,6 +23,7 @@ export function kolomTransaksi(opsi: { tampilTanggal?: boolean; aksi?: boolean }
     { key: "pol", header: "No. Polisi", className: mono, render: (r) => r.noPol ?? <span className="text-light-on-surface-variant">Tanpa plat</span> },
     { key: "klp", header: "Kelompok / Wilayah", render: (r) => <div className="flex flex-col"><span>{r.kelompokNama ?? "—"}</span><span className="text-light-on-surface-variant">{[r.kecamatanNama, r.kelurahanAsal].filter(Boolean).join(" · ") || "—"}</span></div> },
     { key: "net", header: "Netto", align: "right", className: `${mono} text-right`, render: (r) => formatBerat(r.beratNettoKg) },
+    { key: "tujuan", header: "Tujuan", render: (r) => namaTujuan(r.tujuanNama) },
     { key: "src", header: "Sumber", render: (r) => badgeSumber(r.sumber) },
     { key: "st", header: "Status", render: (r) => badgeStatusTransaksi(r.status) },
     { key: "au", header: "Audit", render: (r) => badgeAudit(r.terkoreksi) },

@@ -1,6 +1,6 @@
 import { desc, sql } from "drizzle-orm";
 import { db } from "@/server/db/client";
-import { armada, koreksiTransaksi, transaksiTimbang } from "@/server/db/schema";
+import { armada, koreksiTransaksi, transaksiTimbang, tujuanSampah } from "@/server/db/schema";
 import { akhirBulan, awalBulan, geserBulan, geserHari, hariIniWIB } from "@/lib/format";
 import { infoPerangkat } from "./transaksi";
 
@@ -57,7 +57,22 @@ export async function getRingkasan(periode: Periode, hari: string) {
   const total = (dari: string, sampai: string) =>
     sql<number>`coalesce(sum(${t.beratNettoKg}) filter (where ${dalam(dari, sampai)}), 0)::bigint`.mapWith(Number);
 
+  // Satu snapshot dengan kartu total. Tampilkan tujuan nonaktif hanya bila masih ada ritase.
+  const perTujuan = sql<{tujuan: string | null; nama: string; urutan: number | null; kg: number; ritase: number}[]>`(
+    select coalesce(json_agg(json_build_object(
+      'tujuan', m.kode, 'nama', coalesce(m.nama, 'Belum tercatat'), 'urutan', m.urutan,
+      'kg', coalesce(r.kg, 0), 'ritase', coalesce(r.ritase, 0)
+    ) order by m.urutan nulls last), '[]'::json)
+    from ${tujuanSampah} m
+    full join (
+      select ${t.tujuan} as kode, sum(${t.beratNettoKg}) as kg, count(*) as ritase
+      from ${t} where ${kini} group by ${t.tujuan}
+    ) r on r.kode = m.kode
+    where m.aktif or r.ritase > 0
+  )`;
+
   const [row] = await db.select({
+    perTujuan,
     nettoKg: total(r.dari, hari),
     laluKg: total(r.pembDari, r.pembSampai),
     ...(periode === "bulan" ? {} : {
@@ -75,6 +90,7 @@ export async function getRingkasan(periode: Periode, hari: string) {
   const bulanLaluKg = row.bulanLaluKg ?? row.laluKg;
   return {
     hari, periode, rentang: r, bulanLaluAcuan: bulan.pembDari,
+    perTujuan: row.perTujuan,
     kartu: {
       nettoKg: row.nettoKg,
       nettoPembandingKg: row.laluKg,

@@ -1,7 +1,9 @@
+import { kelolaTujuan, daftarTujuan } from "@/server/services/tujuan";
+import { transaksiBuatSchema } from "@/server/validators";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { eq } from "drizzle-orm";
 import { db } from "@/server/db/client";
-import { armada, transaksiTimbang } from "@/server/db/schema";
+import { armada, transaksiTimbang, tujuanSampah } from "@/server/db/schema";
 import { hariIniWIB } from "@/lib/format";
 import { buatTransaksi, getDetail, koreksiNetto, listTransaksi, pratinjauLoket } from "@/server/services/transaksi";
 import { buatArmada, cariAlternatif, cariByPlat, getArmada, hapusArmada } from "@/server/services/armada";
@@ -16,7 +18,16 @@ const d = describe.skipIf(!adaDb);
 type A = Awaited<ReturnType<typeof ambilArmada>>[number];
 /** Berat kotor yang menghasilkan netto tertentu untuk armada ber-tara. */
 const kotor = (a: A, netto: number) => a.beratKosongKg! + netto;
-const manual = (a: A, netto: number, extra = {}) => ({ armadaId: a.id, sumber: "MANUAL" as const, beratKotorKg: kotor(a, netto), keterangan: "Perangkat bermasalah", ...extra });
+const manual = (a: A, netto: number, extra = {}) => ({ tujuan: "WASTE_PROCESSING" as const, armadaId: a.id, sumber: "MANUAL" as const, beratKotorKg: kotor(a, netto), keterangan: "Perangkat bermasalah", ...extra });
+
+it("loket wajib memilih tujuan yang dikenal", () => {
+  const input = { armadaId: "11111111-1111-4111-8111-111111111111", sumber: "TIMBANGAN", beratKotorKg: 2400 };
+  expect(transaksiBuatSchema.safeParse(input).success).toBe(false);
+  expect(transaksiBuatSchema.safeParse({ ...input, tujuan: " " }).success).toBe(false);
+  for (const tujuan of ["LANDFILL", "WASTE_PROCESSING"]) {
+    expect(transaksiBuatSchema.safeParse({ ...input, tujuan }).success).toBe(true);
+  }
+});
 
 d("transaksi (database)", () => {
   let user: { userId: string; nama: string };
@@ -26,7 +37,7 @@ d("transaksi (database)", () => {
   it("netto = berat kotor − berat kosong (data kendaraan); bruto/tara tersimpan", async () => {
     await kosongkanTransaksi();
     const [a] = await ambilArmada(1);
-    const t = await buatTransaksi({ armadaId: a.id, sumber: "TIMBANGAN", beratKotorKg: a.beratKosongKg! + 1200 }, user);
+    const t = await buatTransaksi({ tujuan: "LANDFILL", armadaId: a.id, sumber: "TIMBANGAN", beratKotorKg: a.beratKosongKg! + 1200 }, user);
     expect(t.beratBrutoKg).toBe(a.beratKosongKg! + 1200);
     expect(t.beratTaraKg).toBe(a.beratKosongKg);
     expect(t.beratKosongRefKg).toBe(a.beratKosongKg);
@@ -38,20 +49,20 @@ d("transaksi (database)", () => {
 
   it("berat kotor ≤ berat kosong ditolak (netto harus > 0)", async () => {
     const [a] = await ambilArmada(1);
-    await expect(buatTransaksi({ armadaId: a.id, sumber: "TIMBANGAN", beratKotorKg: a.beratKosongKg! }, user)).rejects.toMatchObject({ code: "VALIDASI" });
-    await expect(buatTransaksi({ armadaId: a.id, sumber: "TIMBANGAN", beratKotorKg: a.beratKosongKg! - 10 }, user)).rejects.toMatchObject({ code: "VALIDASI" });
+    await expect(buatTransaksi({ tujuan: "LANDFILL", armadaId: a.id, sumber: "TIMBANGAN", beratKotorKg: a.beratKosongKg! }, user)).rejects.toMatchObject({ code: "VALIDASI" });
+    await expect(buatTransaksi({ tujuan: "LANDFILL", armadaId: a.id, sumber: "TIMBANGAN", beratKotorKg: a.beratKosongKg! - 10 }, user)).rejects.toMatchObject({ code: "VALIDASI" });
   });
 
   it("kendaraan tanpa berat kosong → TARA_KOSONG; bila diisi operator, netto dihitung dan tara disimpan ke master", async () => {
     await kosongkanTransaksi();
     const [a] = await ambilArmada(1, { tanpaTara: true });
     expect(a.beratKosongKg).toBeNull();
-    await expect(buatTransaksi({ armadaId: a.id, sumber: "TIMBANGAN", beratKotorKg: 3000 }, user)).rejects.toMatchObject({ code: "TARA_KOSONG", status: 409 });
-    const t = await buatTransaksi({ armadaId: a.id, sumber: "TIMBANGAN", beratKotorKg: 3000, beratKosongKg: 1800, simpanBeratKosong: true }, user);
+    await expect(buatTransaksi({ tujuan: "LANDFILL", armadaId: a.id, sumber: "TIMBANGAN", beratKotorKg: 3000 }, user)).rejects.toMatchObject({ code: "TARA_KOSONG", status: 409 });
+    const t = await buatTransaksi({ tujuan: "LANDFILL", armadaId: a.id, sumber: "TIMBANGAN", beratKotorKg: 3000, beratKosongKg: 1800, simpanBeratKosong: true }, user);
     expect(t.beratNettoKg).toBe(1200);
     expect((await getArmada(a.id)).beratKosongKg).toBe(1800);
     // ritase berikutnya memakai tara tersimpan tanpa perlu input lagi
-    const t2 = await buatTransaksi({ armadaId: a.id, sumber: "TIMBANGAN", beratKotorKg: 3100 }, user);
+    const t2 = await buatTransaksi({ tujuan: "LANDFILL", armadaId: a.id, sumber: "TIMBANGAN", beratKotorKg: 3100 }, user);
     expect(t2.beratNettoKg).toBe(1300);
     await db.update(armada).set({ beratKosongKg: null }).where(eq(armada.id, a.id));
   });
@@ -59,7 +70,7 @@ d("transaksi (database)", () => {
   it("tara dari operator tidak disimpan ke master bila simpanBeratKosong=false", async () => {
     await kosongkanTransaksi();
     const [a] = await ambilArmada(1, { tanpaTara: true });
-    const t = await buatTransaksi({ armadaId: a.id, sumber: "MANUAL", beratKotorKg: 2500, keterangan: "Perangkat bermasalah", beratKosongKg: 1500, simpanBeratKosong: false }, user);
+    const t = await buatTransaksi({ tujuan: "LANDFILL", armadaId: a.id, sumber: "MANUAL", beratKotorKg: 2500, keterangan: "Perangkat bermasalah", beratKosongKg: 1500, simpanBeratKosong: false }, user);
     expect(t.beratNettoKg).toBe(1000);
     expect((await getArmada(a.id)).beratKosongKg).toBeNull();
   });
@@ -136,6 +147,53 @@ d("transaksi (database)", () => {
     expect((await listTransaksi({ ...base, catatan: "ASLI" })).total).toBe(1);
   });
 
+  it("tujuan mengikuti periode dan koreksi, data lama dihitung terpisah", async () => {
+    await kosongkanTransaksi();
+    const [a] = await ambilArmada(1);
+    const olah = await buatTransaksi(manual(a, 1200), user);
+    const timbun = await buatTransaksi(manual(a, 700, { tujuan: "LANDFILL" }), user);
+    const lama = await buatTransaksi(manual(a, 300), user);
+    await db.update(transaksiTimbang).set({ tujuan: null, tujuanNama: null }).where(eq(transaksiTimbang.id, lama.id));
+    await koreksiNetto(olah.id, { beratBaruKg: 1100, alasan: "uji koreksi" }, user);
+    const dash = await getDashboard("hari");
+    expect(dash.perTujuan.filter(x => x.ritase > 0)).toMatchObject([
+      { tujuan: "WASTE_PROCESSING", kg: 1100, ritase: 1 },
+      { tujuan: "LANDFILL", kg: 700, ritase: 1 },
+      { tujuan: null, kg: 300, ritase: 1 },
+    ]);
+    expect(dash.kartu.nettoKg).toBe(2100);
+    await db.update(transaksiTimbang).set({ tanggal: "2024-03-31" }).where(eq(transaksiTimbang.id, timbun.id));
+    expect((await getRingkasan("7hari", "2024-04-01")).perTujuan[1].kg).toBe(700);
+    expect((await getRingkasan("bulan", "2024-04-01")).perTujuan[1].kg).toBe(0);
+  });
+
+  it("tujuan baru, perubahan nama, dan penonaktifan tetap menjaga riwayat", async () => {
+    await kosongkanTransaksi();
+    const [a] = await ambilArmada(1);
+    const tujuan = await kelolaTujuan({aksi:"tambah",nama:"Kompos",keterangan:null});
+    const kode = tujuan.kode;
+    try {
+      expect((await daftarTujuan()).some(t => t.kode === kode)).toBe(true);
+      await expect(kelolaTujuan({aksi:"tambah",nama:"kompos",keterangan:null})).rejects.toMatchObject({code:"DUPLIKAT"});
+      await expect(buatTransaksi(manual(a,500,{tujuan:"LAIN"}),user)).rejects.toMatchObject({code:"TUJUAN_NONAKTIF"});
+      const tiket = await buatTransaksi(manual(a,500,{tujuan:kode}),user);
+      await kelolaTujuan({aksi:"edit",kode,nama:"Pengomposan",keterangan:null});
+      await buatTransaksi(manual(a,700,{tujuan:kode}),user);
+      await kelolaTujuan({aksi:"status",kode,aktif:false});
+      expect((await daftarTujuan()).some(t => t.kode === kode)).toBe(false);
+      await expect(buatTransaksi(manual(a,600,{tujuan:kode}),user)).rejects.toMatchObject({code:"TUJUAN_NONAKTIF"});
+      expect((await getDetail(tiket.id)).tujuanNama).toBe("Kompos");
+      const dash = await getDashboard("hari");
+      expect(dash.perTujuan.find(x=>x.tujuan===kode)).toMatchObject({nama:"Pengomposan",kg:1200,ritase:2});
+      expect((await getRingkasan("hari","2000-01-01")).perTujuan.some(x=>x.tujuan===kode)).toBe(false);
+      await kelolaTujuan({aksi:"status",kode,aktif:true});
+      expect((await daftarTujuan()).some(t=>t.kode===kode)).toBe(true);
+    } finally {
+      await kosongkanTransaksi();
+      await db.delete(tujuanSampah).where(eq(tujuanSampah.kode,kode));
+    }
+  });
+
   it("analitik membedakan periode lintas bulan dan membatasi pembanding Februari", async () => {
     await kosongkanTransaksi();
     const [a] = await ambilArmada(1);
@@ -187,7 +245,7 @@ d("transaksi (database)", () => {
     expect(tanpaPlat.length).toBeGreaterThan(0);
     expect((await cariAlternatif(tanpaPlat[0].namaRute!)).some((h) => h.id === tanpaPlat[0].id)).toBe(true);
     await kosongkanTransaksi();
-    const t = await buatTransaksi({ armadaId: tanpaPlat[0].id, sumber: "MANUAL", beratKotorKg: (tanpaPlat[0].beratKosongKg ?? 4000) + 1000, beratKosongKg: 4000, simpanBeratKosong: false, keterangan: "Perangkat bermasalah", konfirmasiPeringatan: true }, user);
+    const t = await buatTransaksi({ tujuan: "LANDFILL", armadaId: tanpaPlat[0].id, sumber: "MANUAL", beratKotorKg: (tanpaPlat[0].beratKosongKg ?? 4000) + 1000, beratKosongKg: 4000, simpanBeratKosong: false, keterangan: "Perangkat bermasalah", konfirmasiPeringatan: true }, user);
     expect(t.noPol).toBeNull();
     expect(t.beratNettoKg).toBe(1000);
   });

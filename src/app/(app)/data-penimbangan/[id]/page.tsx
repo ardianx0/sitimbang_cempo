@@ -1,4 +1,5 @@
 "use client";
+import { namaTujuan } from "@/lib/tujuan";
 import Link from "next/link";
 import { use, useState } from "react";
 import { Alert } from "@/components/Alert";
@@ -77,6 +78,7 @@ export default function DetailPage({ params }: { params: Promise<{ id: string }>
           </div>
           <dl className="grid grid-cols-2 md:grid-cols-3 gap-4">
             <Baris l="No. Polisi">{t.noPol ?? "Tanpa plat"}</Baris>
+            <Baris l="Tujuan sampah">{namaTujuan(t.tujuanNama)}</Baris>
             <Baris l="Sopir">{t.sopir}</Baris>
             <Baris l="Jenis Kendaraan">{t.jenisNama}</Baris>
             <Baris l="Kelompok Armada">{t.kelompokNama}</Baris>
