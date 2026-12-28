@@ -74,11 +74,11 @@ Tidak ada endpoint `DELETE` untuk transaksi.
 
 ## Loket & Timbangan (RS232)
 
-Alur Loket: **1)** ketik nomor polisi (Enter) → **2)** data kendaraan tampil (asal, waktu masuk, sopir, berat kosong, jenis, ritase, nomor tiket) → **3)** berat:
+Alur Loket: **1)** ketik nomor polisi (otomatis setelah 0,5 detik atau langsung dengan Enter) → **2)** data kendaraan tampil (asal, waktu masuk, sopir, berat kosong, jenis, ritase, nomor tiket) → **3)** berat:
 - **Timbangan terhubung** → berat kotor terbaca otomatis, ada indikator Stabil/Belum stabil; operator memvalidasi lalu **Simpan**. Netto = kotor − berat kosong.
 - **Belum terhubung** → nomor polisi tetap sama, berat kotor diinput operator; kolom **Keterangan** terisi bawaan “Perangkat bermasalah” (diubah di Pengaturan Akun, bisa diubah per transaksi); disimpan sebagai sumber *Manual*.
 - **Berat kosong belum terdata** → popup meminta berat kosong (opsional disimpan ke data kendaraan).
-- Setelah simpan → popup **Data Tersimpan** → kembali ke input nomor polisi.
+- Setelah simpan, fokus otomatis kembali ke nomor polisi. Ringkasan tiket dan tautan **Detail & Cetak** tampil sampai petugas mulai mengetik pelat berikutnya.
 
 Koneksi memakai **Web Serial API** (Chrome/Edge desktop, `https` atau `localhost`): browser menampilkan daftar port (mis. COM3) saat menekan *Pilih Port & Hubungkan*. Pengaturan (baud, parity, pola baca, auto-connect, keterangan bawaan) tersimpan **per komputer** (localStorage). Panel *Tes Koneksi* menampilkan data mentah, bacaan stabil/tidak, dan uji format baris. Parser mengenali format umum (`ST,GS,+0012340kg`, `WT:001234 kg`, satuan gram, penanda `US`/`M`), dengan pola regex kustom bila format indikator berbeda.
 Mode **Simulasi** (Pengaturan Akun → Sumber Data) menghasilkan bacaan contoh untuk demo/uji tanpa perangkat. Protokol indikator asli perlu dicocokkan di lapangan (baud/format) — kirim contoh baris data bila perlu penyesuaian parser.

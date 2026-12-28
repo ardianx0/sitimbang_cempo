@@ -1,8 +1,9 @@
 "use client";
+import { FormArmada } from "@/components/FormArmada";
 import { PilihTujuan } from "@/components/PilihTujuan";
 import { namaTujuan, type Tujuan } from "@/lib/tujuan";
 import Link from "next/link";
-import { useCallback, useEffect, useRef, useState, type FormEvent } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { Alert } from "@/components/Alert";
 import { Button, buttonClass } from "@/components/Button";
 import { DataTable, type Kolom } from "@/components/DataTable";
@@ -14,7 +15,7 @@ import { StatusBadge, badgeSumber } from "@/components/StatusBadge";
 import { useTimbangan } from "@/components/TimbanganProvider";
 import { ApiError, apiFetch, qs } from "@/lib/api";
 import { formatBerat, formatJamWIB, formatWaktuWIB, hariIniWIB, normalizeNoPol } from "@/lib/format";
-import { useApi } from "@/lib/use-api";
+import { useApi, type Master } from "@/lib/use-api";
 import type { ArmadaDetail } from "@/server/services/armada";
 
 type Hasil = { tujuanNama: string | null; id: string; noTiket: string; ritaseKe: number; beratNettoKg: number; beratBrutoKg: number | null; beratKosongRefKg: number | null; noPol: string | null; sumber: "TIMBANGAN" | "MANUAL" | "IMPOR"; waktuPerangkat: string | null; tanggal: string };
@@ -67,7 +68,11 @@ export default function LoketPage() {
   const [plat, setPlat] = useState("");
   const [mencari, setMencari] = useState(false);
   const [kandidat, setKandidat] = useState<ArmadaDetail[] | null>(null);
-  const [alternatif, setAlternatif] = useState(false);
+  const [tambah, setTambah] = useState(false);
+  const tutupTambah = useCallback(() => setTambah(false), []);
+  const master = useApi<Master>(tambah ? "/api/master" : null);
+  const jeda = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
+  const permintaan = useRef<AbortController | null>(null);
   const [armada, setArmada] = useState<ArmadaDetail | null>(null);
   const [paksaManual, setPaksaManual] = useState(false);
   const [brutoManual, setBrutoManual] = useState("");
@@ -117,55 +122,69 @@ export default function LoketPage() {
     setTargetSimulasi(t0 + Math.round((t0 * (0.6 + hashKecil(armada.id) / 1000)) / 10) * 10);
   }, [armada, modeTimbangan, setTargetSimulasi]);
 
-  const reset = useCallback(() => {
-    setPlat(""); setKandidat(null); setAlternatif(false); setArmada(null); setPaksaManual(false); setBrutoManual("");
-    setGalat(null); setFg({}); setPeringatan(null); setTaraModal(false); setTaraInput(""); setSimpanTara(true); setTersimpan(null); setTujuan(null);
-    setTimeout(() => platRef.current?.focus(), 50);
+  const batalkanCari = useCallback(() => {
+    clearTimeout(jeda.current);
+    permintaan.current?.abort();
+    permintaan.current = null;
   }, []);
+  useEffect(() => batalkanCari, [batalkanCari]);
 
-  function pilih(a: ArmadaDetail) {
+  function bersihkan() {
+    batalkanCari();
+    setTambah(false);
+    setMencari(false); setKandidat(null); setArmada(null); setPaksaManual(false); setBrutoManual("");
+    setGalat(null); setFg({}); setPeringatan(null); setTaraModal(false); setTaraInput(""); setSimpanTara(true); setTersimpan(null); setTujuan(null);
+  }
+
+  function reset() {
+    bersihkan();
+    setPlat("");
+    requestAnimationFrame(() => platRef.current?.focus());
+  }
+
+  function pilih(a: ArmadaDetail, fokusBerat = true) {
+    if (fokusBerat) setPlat(a.noPol ?? "");
     setTujuan(null);
     setArmada(a);
     setKandidat(null);
     setGalat(null);
     setPaksaManual(false);
     setBrutoManual("");
-    if (window.matchMedia("(min-width: 1024px)").matches) {
+    if (fokusBerat && window.matchMedia("(min-width: 1024px)").matches) {
       requestAnimationFrame(() => brutoRef.current?.focus({ preventScroll: true }));
     }
   }
 
-  function ubahPencarian(mode: boolean) {
-    if (mode !== alternatif) {
-      setAlternatif(mode);
-      setPlat("");
-      setGalat(null);
-      setKandidat(null);
-    }
-    platRef.current?.focus();
-  }
-
-  async function cari(e: FormEvent) {
-    e.preventDefault();
-    if (mencari || armada) return;
+  async function cari(nomor: string, langsung: boolean) {
+    batalkanCari();
+    if (!normalizeNoPol(nomor)) { setGalat("Masukkan nomor polisi terlebih dahulu."); return; }
+    const controller = new AbortController();
+    permintaan.current = controller;
     setGalat(null);
     setKandidat(null);
-    if (alternatif ? plat.trim().length < 2 : !normalizeNoPol(plat)) {
-      setGalat(alternatif ? "Masukkan minimal dua karakter." : "Masukkan nomor polisi terlebih dahulu.");
-      platRef.current?.focus();
-      return;
-    }
     setMencari(true);
     try {
-      const query = alternatif ? { q: plat.trim() } : { plat };
-      const { hasil } = await apiFetch<{ hasil: ArmadaDetail[] }>(`/api/armada/cari${qs(query)}`);
-      if (!alternatif && hasil.length === 1) pilih(hasil[0]);
+      const { hasil } = await apiFetch<{ hasil: ArmadaDetail[] }>(
+        `/api/armada/cari${qs({ plat: nomor })}`, { signal: controller.signal }
+      );
+      if (controller.signal.aborted) return;
+      if (hasil.length === 1) pilih(hasil[0], langsung);
       else setKandidat(hasil);
     } catch (err) {
-      setGalat(err instanceof ApiError ? err.message : "Gagal memuat data kendaraan.");
+      if (!controller.signal.aborted)
+        setGalat(err instanceof ApiError ? err.message : "Gagal memuat data kendaraan. Tekan Enter untuk mencoba lagi.");
     } finally {
-      setMencari(false);
+      if (permintaan.current === controller) {
+        permintaan.current = null;
+        setMencari(false);
+      }
     }
+  }
+
+  function ketik(nomor: string) {
+    bersihkan();
+    setPlat(nomor);
+    if (normalizeNoPol(nomor)) jeda.current = setTimeout(() => void cari(nomor, false), 500);
   }
 
   function batalTara() {
@@ -186,7 +205,8 @@ export default function LoketPage() {
           konfirmasiPeringatan: !!opsi.konfirmasi,
         },
       });
-      setTaraModal(false); setPeringatan(null); setTersimpan(t);
+      reset();
+      setTersimpan(t);
       void hariIni.reload();
     } catch (err) {
       if (err instanceof ApiError) {
@@ -219,63 +239,71 @@ export default function LoketPage() {
     <>
       <PageHeader
         judul="Loket Penimbangan"
-        deskripsi="Cari kendaraan, periksa berat muatan, lalu simpan transaksi."
+        deskripsi="Ketik nomor polisi, periksa berat, lalu pilih tujuan sampah."
         aksi={<Link href="/pengaturan-akun#timbangan" title="Cek koneksi timbangan" className="inline-flex items-center gap-2 rounded-lg border border-light-outline-variant bg-light-surface px-3 py-2 hover:bg-pale-green">{statusLencana}<Icon name="settings" className="text-[18px]" /></Link>}
       />
 
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-5">
         <div className="lg:col-span-7 min-w-0 flex flex-col gap-4">
-          {!armada && (
-            <section className="bg-light-surface border border-light-outline-variant rounded-2xl p-4 sm:p-6 flex flex-col gap-5 shadow-sm" aria-label="Nomor polisi">
-              <h2 className="flex items-center gap-3 font-title text-title-md">
-                <span className="grid place-items-center size-9 rounded-xl bg-pale-green text-deep-forest"><Icon name="local_shipping" /></span>
-                Cari kendaraan
-              </h2>
-              <div role="group" aria-label="Cari berdasarkan" className="grid grid-cols-2 gap-1 bg-light-surface-container-low rounded-xl p-1">
-                {["Nomor polisi", "Rute atau sopir"].map((nama, i) => (
-                  <button key={nama} type="button" disabled={mencari} aria-pressed={alternatif === (i === 1)}
-                    onClick={() => ubahPencarian(i === 1)}
-                    className="py-2.5 rounded-lg text-label-md text-light-on-surface-variant transition-colors hover:text-deep-forest aria-pressed:bg-light-surface aria-pressed:text-deep-forest aria-pressed:shadow-sm">
-                    {nama}
-                  </button>
-                ))}
+          <section className="bg-light-surface border border-light-outline-variant rounded-2xl p-4 sm:p-6 flex flex-col gap-5 shadow-sm" aria-label="Nomor polisi">
+            <div>
+              <label htmlFor="plat" className="block font-title text-title-md mb-3">Ketik nomor polisi</label>
+              <div className="relative">
+                <input ref={platRef} id="plat" value={plat} maxLength={20} disabled={menyimpan}
+                  onChange={e => ketik(e.target.value.toUpperCase())}
+                  onKeyDown={e => {
+                    if (e.key !== "Enter" || e.repeat || e.nativeEvent.isComposing) return;
+                    e.preventDefault();
+                    if (armada) brutoRef.current?.focus();
+                    else if (!mencari) void cari(plat, true);
+                  }}
+                  placeholder="AD 8421 XA" autoComplete="off" enterKeyHint="search" aria-describedby="bantuan-cari"
+                  className="w-full h-14 pl-4 pr-12 rounded-xl border border-light-outline-variant bg-light-surface placeholder:text-light-outline focus:border-light-primary focus:ring-2 focus:ring-light-primary/20 font-mono text-[22px] tracking-wider" />
+                <span className="absolute right-4 top-1/2 -translate-y-1/2 text-light-secondary pointer-events-none">
+                  <Icon name={mencari ? "progress_activity" : armada ? "check_circle" : "search"} className={mencari ? "motion-safe:animate-spin" : "text-[24px]"} />
+                </span>
               </div>
-              <form onSubmit={cari}>
-                <label htmlFor="plat" className="block text-label-md mb-2">{alternatif ? "Nama rute, sopir, atau kelurahan" : "Ketik nomor polisi"}</label>
-                <div className="flex flex-col sm:flex-row lg:flex-col xl:flex-row gap-2">
-                  <input ref={platRef} id="plat" value={plat} onChange={(e) => {
-                    setPlat(alternatif ? e.target.value : e.target.value.toUpperCase());
-                    setKandidat(null);
-                    setGalat(null);
-                  }} placeholder={alternatif ? "Contoh: Mojosongo" : "AD 8421 XA"} autoComplete="off" readOnly={mencari} aria-describedby="bantuan-cari"
-                    className={`w-full min-w-0 h-14 px-4 rounded-xl border border-light-outline-variant bg-light-surface placeholder:text-light-outline focus:border-light-primary focus:ring-2 focus:ring-light-primary/20 ${alternatif ? "text-base" : "font-mono text-[22px] tracking-wider"}`} />
-                  <Button type="submit" icon="search" loading={mencari} className="h-14 shrink-0 rounded-xl">Cari Kendaraan</Button>
-                </div>
-                <p id="bantuan-cari" className="text-body-sm text-light-on-surface-variant mt-2">{alternatif ? "Ketik minimal dua karakter lalu pilih kendaraan dari daftar." : "Nomor polisi boleh tanpa spasi. Tekan Enter untuk mencari."}</p>
-              </form>
-              {galat && <Alert nada="error">{galat}</Alert>}
-              {kandidat?.length === 0 && (
-                <Alert nada="warning">
-                  Kendaraan tidak ditemukan. {alternatif ? "Coba nama lain." : <button type="button" className="underline" onClick={() => ubahPencarian(true)}>Cari lewat rute atau sopir</button>}
-                </Alert>
-              )}
-              {kandidat && kandidat.length > 0 && (
-                <div className="flex flex-col gap-2">
-                  {kandidat.length > 1 && <Alert nada="info">Ada {kandidat.length} kendaraan yang cocok. Pilih yang sesuai.</Alert>}
-                  <ul className="flex flex-col divide-y divide-light-outline-variant border border-light-outline-variant rounded-lg overflow-hidden">
-                    {kandidat.map((a) => (
-                      <li key={a.id}>
-                        <button type="button" onClick={() => pilih(a)} className="w-full text-left px-3.5 py-2.5 hover:bg-light-surface-container-low flex items-center justify-between gap-3">
-                          <div className="min-w-0"><p className="font-mono text-mono-md">{a.noPol ?? "Tanpa plat"}</p><p className="font-body text-body-sm text-light-on-surface-variant break-words">{[a.kelompokNama, a.kecamatanNama, a.kelurahanAsal ?? a.namaRute, a.sopir].filter(Boolean).join(" · ")}</p></div>
-                          <Icon name="chevron_right" className="text-[18px] text-light-on-surface-variant" />
-                        </button>
-                      </li>
-                    ))}
-                  </ul>
-                </div>
-              )}
-            </section>
-          )}
+              <p id="bantuan-cari" role="status" className="text-body-sm text-light-on-surface-variant mt-2">
+                {mencari ? "Mencari kendaraan…" : armada ? "Kendaraan ditemukan." : "Boleh tanpa spasi. Pencarian otomatis, atau tekan Enter untuk langsung mencari."}
+              </p>
+            </div>
+            {tersimpan && (
+              <Alert nada="success">
+                <strong>Transaksi berhasil disimpan · {tersimpan.noTiket}</strong>
+                <p className="mt-1 wrap-anywhere">{tersimpan.noPol} · {namaTujuan(tersimpan.tujuanNama)}</p>
+                <p className="mt-1">Kotor {formatBerat(tersimpan.beratBrutoKg)} − kosong {formatBerat(tersimpan.beratKosongRefKg)} = <strong>netto {formatBerat(tersimpan.beratNettoKg)}</strong></p>
+                <Link href={`/data-penimbangan/${tersimpan.id}`} className={buttonClass("secondary","mt-3")}><Icon name="receipt_long" />Detail & Cetak</Link>
+              </Alert>
+            )}
+            {!armada && galat && <Alert nada="error">{galat}</Alert>}
+            {kandidat?.length === 0 && (
+              <Alert nada="warning">
+                Kendaraan tidak ditemukan. Periksa kembali nomor polisi.
+                <div className="mt-2"><Button icon="add" onClick={() => setTambah(true)}>Tambah Kendaraan</Button></div>
+              </Alert>
+            )}
+            {tambah && (master.error ? (
+              <Alert nada="error" aksi={<Button onClick={master.reload}>Coba lagi</Button>}>{master.error.message}</Alert>
+            ) : (
+              <FormArmada awal={null} platLoket={plat.trim()} master={master.data} onTutup={tutupTambah}
+                onSimpan={a => { setTambah(false); pilih(a); }} />
+            ))}
+            {kandidat && kandidat.length > 0 && (
+              <div className="flex flex-col gap-2">
+                {kandidat.length > 1 && <Alert nada="info">Ada {kandidat.length} kendaraan yang cocok. Pilih yang sesuai.</Alert>}
+                <ul className="flex flex-col divide-y divide-light-outline-variant border border-light-outline-variant rounded-lg overflow-hidden">
+                  {kandidat.map((a) => (
+                    <li key={a.id}>
+                      <button type="button" onClick={() => pilih(a)} className="w-full text-left px-3.5 py-2.5 hover:bg-light-surface-container-low flex items-center justify-between gap-3">
+                        <div className="min-w-0"><p className="font-mono text-mono-md">{a.noPol ?? "Tanpa plat"}</p><p className="font-body text-body-sm text-light-on-surface-variant break-words">{[a.kelompokNama, a.kecamatanNama, a.kelurahanAsal ?? a.namaRute, a.sopir].filter(Boolean).join(" · ")}</p></div>
+                        <Icon name="chevron_right" className="text-[18px] text-light-on-surface-variant" />
+                      </button>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            )}
+          </section>
 
           {armada && (
             <section className="bg-light-surface border border-light-outline-variant rounded-2xl shadow-sm p-4 sm:p-6 flex flex-col gap-5" aria-label="Data kendaraan">
@@ -335,7 +363,7 @@ export default function LoketPage() {
               {!armada ? (
                 <p className="flex gap-3 items-start text-body-sm text-light-on-surface-variant">
                   <Icon name={otomatis ? "sensors" : "edit_note"} className="text-light-secondary text-[22px] shrink-0" />
-                  {otomatis ? "Pilih kendaraan untuk membaca berat kotor dari timbangan." : "Setelah memilih kendaraan, masukkan berat kotor dari indikator timbangan secara manual."}
+                  {otomatis ? "Ketik nomor polisi untuk membaca berat kotor dari timbangan." : "Setelah kendaraan ditemukan, masukkan berat kotor dari indikator timbangan secara manual."}
                 </p>
               ) : (
                 <>
@@ -381,29 +409,6 @@ export default function LoketPage() {
         </header>
         <DataTable kosong={<p className="py-7 text-center text-body-sm text-light-on-surface-variant">Belum ada transaksi hari ini. Hasil timbang yang disimpan akan tampil di sini.</p>} kolom={kolom} baris={hariIni.data?.items} rowKey={(r) => r.id} loading={hariIni.loading} error={hariIni.error?.message} onRetry={hariIni.reload} />
       </section>
-
-      {/* Popup: data tersimpan → kembali ke input nomor polisi */}
-      <Modal buka={!!tersimpan} onTutup={reset} judul="Data Tersimpan" lebar="max-w-md">
-        {tersimpan && (
-          <div className="flex flex-col gap-5">
-            <div className="flex items-center gap-3">
-              <span className="w-12 h-12 rounded-full bg-success-container text-on-success-container inline-flex items-center justify-center"><Icon name="check_circle" className="text-[28px]" /></span>
-              <div><p className="font-title text-title-md text-light-on-surface">Transaksi berhasil disimpan</p><p className="font-mono text-mono-md text-light-on-surface-variant">{tersimpan.noTiket}</p></div>
-            </div>
-            <dl className="grid grid-cols-2 gap-3 bg-light-surface-container-low rounded-lg p-4 font-body text-body-sm">
-              <dt className="text-light-on-surface-variant">No. Polisi</dt><dd className="text-right font-mono text-mono-md">{tersimpan.noPol ?? "Tanpa plat"}</dd>
-              <dt className="text-light-on-surface-variant">Tujuan</dt><dd className="text-right font-semibold">{namaTujuan(tersimpan.tujuanNama)}</dd>
-              <dt className="text-light-on-surface-variant">Berat Kotor</dt><dd className="text-right font-mono text-mono-md">{tersimpan.beratBrutoKg ? formatBerat(tersimpan.beratBrutoKg) : "—"}</dd>
-              <dt className="text-light-on-surface-variant">Berat Kosong</dt><dd className="text-right font-mono text-mono-md">{tersimpan.beratKosongRefKg ? formatBerat(tersimpan.beratKosongRefKg) : "—"}</dd>
-              <dt className="font-label text-label-lg text-light-on-surface">Berat Netto</dt><dd className="text-right font-headline text-headline-md text-deep-forest">{formatBerat(tersimpan.beratNettoKg)}</dd>
-            </dl>
-            <div className="flex flex-wrap justify-end gap-2.5">
-              <Link href={`/data-penimbangan/${tersimpan.id}`} className={buttonClass("secondary")}><Icon name="receipt_long" /><span className="font-label text-label-lg">Detail & Cetak</span></Link>
-              <Button icon="add" onClick={reset}>Timbang Berikutnya</Button>
-            </div>
-          </div>
-        )}
-      </Modal>
 
       {/* Popup: berat kosong belum terdata */}
       <Modal buka={taraModal} onTutup={batalTara} judul="Berat kosong belum terdata" deskripsi="Berat netto dihitung dari berat kotor dikurangi berat kosong kendaraan." lebar="max-w-md">

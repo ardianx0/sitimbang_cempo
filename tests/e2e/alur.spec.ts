@@ -47,7 +47,7 @@ test("login gagal menampilkan pesan generik; halaman terproteksi diarahkan ke lo
   await expect(page.getByText(/Nama pengguna atau kata sandi tidak sesuai/)).toBeVisible();
 });
 
-test("Loket (timbangan terhubung/simulasi): plat → data kendaraan → berat otomatis → simpan → popup → kembali ke input plat", async ({ page }) => {
+test("Loket (timbangan terhubung/simulasi): plat → data kendaraan → berat otomatis → simpan → kembali ke input plat", async ({ page }) => {
   const plat = await platUnik();
   await masuk(page, "simulasi");
   await page.getByRole("link", { name: "Loket Penimbangan" }).click();
@@ -61,10 +61,10 @@ test("Loket (timbangan terhubung/simulasi): plat → data kendaraan → berat ot
   await expect(page.getByRole("button", { name: "Simpan Transaksi" })).toBeDisabled();
   await page.getByRole("radio", { name: /Waste Processing/ }).check();
   await page.getByRole("button", { name: "Simpan Transaksi" }).click();
-  await expect(page.getByRole("dialog", { name: "Data Tersimpan" })).toBeVisible();
-  await expect(page.getByRole("dialog")).toContainText("Waste Processing");
-  await expect(page.getByRole("dialog")).toContainText(/TKT-\d{8}-0001/);
-  await page.getByRole("button", { name: "Timbang Berikutnya" }).click();
+  const sukses = page.getByRole("status").filter({ hasText: "Transaksi berhasil disimpan" });
+  await expect(sukses).toContainText("Waste Processing");
+  await expect(sukses).toContainText(/TKT-\d{8}-0001/);
+  await expect(page.getByRole("dialog")).toHaveCount(0);
   await expect(page.getByLabel("Ketik nomor polisi")).toHaveValue("");
   await expect(page.getByLabel("Ketik nomor polisi")).toBeFocused();
 });
@@ -75,7 +75,6 @@ test("Loket (timbangan belum terhubung): input manual, keterangan bawaan 'Perang
   await page.getByRole("link", { name: "Loket Penimbangan" }).click();
   await expect(page.getByText(/Timbangan Belum Terhubung/)).toBeVisible();
   await page.getByLabel("Ketik nomor polisi").fill(plat);
-  await page.getByRole("button", { name: "Cari Kendaraan" }).click();
   await expect(page.getByRole("heading", { name: "Data Kendaraan" })).toBeVisible();
   await expect(page.getByLabel("Keterangan", { exact: false }).first()).toHaveValue("Perangkat bermasalah");
   const tara = Number((await page.getByText("Berat Kosong (tara)").locator("xpath=following-sibling::dd").innerText()).replace(/\D/g, ""));
@@ -102,7 +101,6 @@ test("Loket: kendaraan tanpa berat kosong memunculkan popup; setelah diisi, ters
   await masuk(page, "manual");
   await page.getByRole("link", { name: "Loket Penimbangan" }).click();
   await page.getByLabel("Ketik nomor polisi").fill(plat);
-  await page.getByRole("button", { name: "Cari Kendaraan" }).click();
   await expect(page.getByText(/belum terdata/).first()).toBeVisible();
   await page.getByLabel("Berat kotor (kg)").fill("4000");
   await expect(page.getByRole("button", { name: "Simpan Transaksi" })).toBeDisabled();
@@ -112,7 +110,7 @@ test("Loket: kendaraan tanpa berat kosong memunculkan popup; setelah diisi, ters
   await expect(dlg).toBeVisible();
   await dlg.getByLabel(/Berat Kosong/).fill("2500");
   await dlg.getByRole("button", { name: "Lanjutkan Simpan" }).click();
-  await expect(page.getByRole("dialog", { name: "Data Tersimpan" })).toContainText("1.500 kg");
+  await expect(page.getByRole("status").filter({ hasText: "Transaksi berhasil disimpan" })).toContainText("1.500 kg");
 });
 
 test("Pengaturan Akun: panel koneksi timbangan tersedia; plat tidak ditemukan memberi pesan jelas", async ({ page }) => {
@@ -124,7 +122,6 @@ test("Pengaturan Akun: panel koneksi timbangan tersedia; plat tidak ditemukan me
   await page.screenshot({ path: "test-results/pengaturan.png", fullPage: true });
   await page.getByRole("link", { name: "Loket Penimbangan" }).click();
   await page.getByLabel("Ketik nomor polisi").fill("ZZ 0000 ZZ");
-  await page.getByRole("button", { name: "Cari Kendaraan" }).click();
   await expect(page.getByText(/tidak ditemukan/)).toBeVisible();
 });
 
@@ -163,16 +160,58 @@ test("admin menambah tujuan yang langsung tersedia di loket dan kedua grafik", a
   await page.goto("/loket");
   const plat=await platUnik();
   await page.getByLabel("Ketik nomor polisi").fill(plat);
-  await page.getByRole("button",{name:"Cari Kendaraan"}).click();
   const tara=Number((await page.getByText("Berat Kosong (tara)").locator("xpath=following-sibling::dd").innerText()).replace(/\D/g,""));
   await page.getByLabel("Berat kotor (kg)").fill(String(tara+1000));
   await page.getByRole("radio",{name:nama}).check();
   await page.getByRole("button",{name:"Simpan Transaksi"}).click();
-  await expect(page.getByRole("dialog")).toContainText(nama);
+  await expect(page.getByRole("status").filter({hasText:"Transaksi berhasil disimpan"})).toContainText(nama);
   for(const url of ["/dashboard","/analitik"]){
     await page.goto(url);
     const baris=page.getByRole("listitem").filter({hasText:nama});
     await expect(baris).toContainText("1.000 kg");
     await expect(baris).toContainText("1 ritase");
   }
+});
+
+
+test("Loket mencari otomatis dan mendaftarkan pelat baru tanpa pindah halaman", async ({ page }) => {
+  await masuk(page, "manual");
+  await page.goto("/loket");
+  await expect(page.getByRole("button", { name: /Cari Kendaraan|Rute atau sopir/ })).toHaveCount(0);
+  const input = page.getByLabel("Ketik nomor polisi");
+  const nomor = "ZZ " + String(Date.now()).slice(-4) + " TP";
+  await input.fill(nomor.toLowerCase());
+  await page.getByRole("button", { name: "Tambah Kendaraan" }).click();
+  const form = page.getByRole("dialog", { name: "Tambah Kendaraan" });
+  await expect(form.getByLabel("Nomor Polisi")).toHaveValue(nomor);
+  await expect(form.locator("#f-klp option").nth(1)).toBeAttached();
+  await form.locator("#f-klp").selectOption({ index: 1 });
+  await form.getByLabel("Sopir").fill("Petugas uji");
+  await page.waitForTimeout(1100);
+  await expect(form.getByLabel("Sopir")).toBeFocused();
+  await form.getByRole("button", { name: "Simpan" }).click();
+  await expect(page.getByRole("region", { name: "Data kendaraan" })).toContainText(nomor);
+  await input.clear();
+  await expect(page.getByRole("heading", { name: "Data Kendaraan" })).toHaveCount(0);
+});
+
+test("Loket mengabaikan hasil pencarian lama dan meminta pilihan untuk pelat ganda", async ({ page }) => {
+  await masuk(page, "manual");
+  await page.goto("/loket");
+  await page.route("**/api/armada/cari?*", async route => {
+    const plat = new URL(route.request().url()).searchParams.get("plat");
+    if (plat === "AD1") await new Promise(resolve => setTimeout(resolve, 1200));
+    await route.fulfill({json: {hasil: plat === "AD1" ? [] : [
+      {id:"a", noPol:plat, sopir:"Sopir pertama"}, {id:"b", noPol:plat, sopir:"Sopir kedua"},
+    ]}});
+  });
+  const input = page.getByLabel("Ketik nomor polisi");
+  await input.fill("AD1");
+  await input.press("Enter");
+  await expect(page.getByText("Mencari kendaraan…")).toBeVisible();
+  await input.fill("AD12");
+  await expect(page.getByText("Sopir kedua")).toBeVisible();
+  await page.waitForTimeout(1300);
+  await expect(page.getByText("Sopir pertama")).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Data Kendaraan" })).toHaveCount(0);
 });
