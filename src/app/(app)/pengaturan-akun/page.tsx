@@ -45,8 +45,7 @@ export default function PengaturanPage() {
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
         <section className="bg-light-surface border border-light-outline-variant rounded-lg p-5 flex flex-col gap-4">
           <h2 className="font-title text-title-md">Profil</h2>
-          {loading && !data ? <div className="h-40 rounded bg-light-surface-container animate-pulse" /> : (
-            <>
+          <fieldset disabled={!data} aria-busy={loading} className="min-w-0 flex flex-col gap-4 disabled:opacity-60">
               <Field label="Nama Pengguna" htmlFor="pu" bantuan="Nama pengguna tidak dapat diubah."><Input id="pu" value={data?.username ?? ""} readOnly className="bg-light-surface-container" /></Field>
               <Field label="Nama Lengkap" wajib htmlFor="pn" galat={fgP.nama}><Input id="pn" value={p.nama} onChange={(e) => setP({ ...p, nama: e.target.value })} /></Field>
               <Field label="Email" htmlFor="pe" galat={fgP.email}><Input id="pe" type="email" value={p.email} onChange={(e) => setP({ ...p, email: e.target.value })} /></Field>
@@ -54,8 +53,7 @@ export default function PengaturanPage() {
               <Field label="Unit Kerja" htmlFor="pk"><Input id="pk" value={p.unitKerja} onChange={(e) => setP({ ...p, unitKerja: e.target.value })} /></Field>
               {pesanP && <Alert nada={pesanP.nada}>{pesanP.t}</Alert>}
               <div><Button icon="save" loading={sp} onClick={simpanProfil}>Simpan Profil</Button></div>
-            </>
-          )}
+          </fieldset>
         </section>
         <section className="bg-light-surface border border-light-outline-variant rounded-lg p-5 flex flex-col gap-4">
           <h2 className="font-title text-title-md">Ubah Kata Sandi</h2>

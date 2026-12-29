@@ -69,9 +69,11 @@ export function Ringkasan({ data: d, periode }: { data?: Awaited<ReturnType<type
           </>
         )}
       </section>
-      {d && <Panel judul="Tujuan sampah" deskripsi={`Berat netto dan ritase · ${p.judul}`}>
-        <GrafikTujuan data={d.perTujuan} />
-      </Panel>}
+      <Panel judul="Tujuan sampah" deskripsi={`Berat netto dan ritase · ${p.judul}`}>
+        {d ? <GrafikTujuan data={d.perTujuan} /> : (
+          <div aria-hidden="true" className="h-48 sm:h-28 rounded bg-light-surface-container animate-pulse" />
+        )}
+      </Panel>
     </>
   );
 }
