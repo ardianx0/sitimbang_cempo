@@ -5,6 +5,7 @@ import { Button } from "@/components/Button";
 import { Field, Input } from "@/components/Field";
 import { PageHeader } from "@/components/PageHeader";
 import { ApiError, apiFetch } from "@/lib/api";
+import { PerangkatDesktop } from "@/components/PerangkatDesktop";
 import { PanelTimbangan } from "@/components/PanelTimbangan";
 import { useApi } from "@/lib/use-api";
 
@@ -65,6 +66,7 @@ export default function PengaturanPage() {
         </section>
       </div>
       <PanelTimbangan />
+      {process.env.SITIMBANG_DESKTOP !== "true" && <PerangkatDesktop />}
     </>
   );
 }
