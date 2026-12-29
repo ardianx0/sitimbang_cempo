@@ -1,5 +1,5 @@
 import { and, asc, eq, ilike, or, sql, type SQL } from "drizzle-orm";
-import { db } from "@/server/db/client";
+import { db, type DB } from "@/server/db/client";
 import { armada, jenisKendaraan, kecamatan, kelompokArmada, transaksiTimbang } from "@/server/db/schema";
 import { AppError, notFound } from "@/server/errors";
 import { normalizeNoPol } from "@/lib/format";
@@ -122,8 +122,13 @@ export async function ringkasanArmada() {
   return r;
 }
 
-async function urutanBerikut(kelompokId: number, kecamatanId: number | null): Promise<number> {
-  const [r] = await db
+type Tx = Parameters<Parameters<DB["transaction"]>[0]>[0];
+
+async function urutanBerikut(tx: Tx, kelompokId: number, kecamatanId: number | null): Promise<number> {
+  // Penambahan dan pemindahan ke posisi yang sama harus menunggu nomor sebelumnya tersimpan.
+  const kunci = `armada:${kelompokId}:${kecamatanId ?? "-"}`;
+  await tx.execute(sql`select pg_advisory_xact_lock(hashtextextended(${kunci}, 0))`);
+  const [r] = await tx
     .select({ maks: sql<number>`coalesce(max(${armada.urutan}), 0)::int` })
     .from(armada)
     .where(
@@ -150,52 +155,27 @@ async function pastikanReferensi(input: ArmadaInput) {
 
 export async function buatArmada(input: ArmadaInput) {
   await pastikanReferensi(input);
-  const urutan = await urutanBerikut(input.kelompokId, input.kecamatanId);
-  const [row] = await db
-    .insert(armada)
-    .values({
-      kelompokId: input.kelompokId,
-      kecamatanId: input.kecamatanId,
-      jenisId: input.jenisId,
-      urutan,
-      noPol: input.noPol,
-      noPolNorm: normalizeNoPol(input.noPol),
-      namaRute: input.namaRute,
-      kelurahanAsal: input.kelurahanAsal,
-      sopir: input.sopir,
-      alamatAsal: input.alamatAsal,
-      beratKosongKg: input.beratKosongKg,
-      status: input.status,
-      keterangan: input.keterangan,
-    })
-    .returning({ id: armada.id });
+  const row = await db.transaction(async (tx) => {
+    const urutan = await urutanBerikut(tx, input.kelompokId, input.kecamatanId);
+    const [baru] = await tx.insert(armada)
+      .values({ ...input, urutan, noPolNorm: normalizeNoPol(input.noPol) })
+      .returning({ id: armada.id });
+    return baru;
+  });
   return getArmada(row.id);
 }
 
 export async function ubahArmada(id: string, input: ArmadaInput) {
-  const lama = await getArmada(id);
   await pastikanReferensi(input);
-  const pindah = lama.kelompokId !== input.kelompokId || (lama.kecamatanId ?? null) !== input.kecamatanId;
-  const urutan = pindah ? await urutanBerikut(input.kelompokId, input.kecamatanId) : lama.urutan;
-  await db
-    .update(armada)
-    .set({
-      kelompokId: input.kelompokId,
-      kecamatanId: input.kecamatanId,
-      jenisId: input.jenisId,
-      urutan,
-      noPol: input.noPol,
-      noPolNorm: normalizeNoPol(input.noPol),
-      namaRute: input.namaRute,
-      kelurahanAsal: input.kelurahanAsal,
-      sopir: input.sopir,
-      alamatAsal: input.alamatAsal,
-      beratKosongKg: input.beratKosongKg,
-      status: input.status,
-      keterangan: input.keterangan,
-      updatedAt: new Date(),
-    })
-    .where(eq(armada.id, id));
+  await db.transaction(async (tx) => {
+    const [lama] = await tx.select().from(armada).where(eq(armada.id, id)).for("update");
+    if (!lama) throw notFound("Armada");
+    const pindah = lama.kelompokId !== input.kelompokId || lama.kecamatanId !== input.kecamatanId;
+    const urutan = pindah ? await urutanBerikut(tx, input.kelompokId, input.kecamatanId) : lama.urutan;
+    await tx.update(armada)
+      .set({ ...input, urutan, noPolNorm: normalizeNoPol(input.noPol), updatedAt: new Date() })
+      .where(eq(armada.id, id));
+  });
   return getArmada(id);
 }
 

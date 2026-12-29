@@ -40,12 +40,15 @@ export async function listKelompok(tanggalAcuan = hariIniWIB()) {
 }
 
 export async function buatKelompok(input: Input) {
-  const [{ maks }] = await db
-    .select({ maks: sql<number>`coalesce(max(substring(${kelompokArmada.kode} from 'KLP-(\\d+)')::int), 0)::int` })
-    .from(kelompokArmada);
-  const kode = `KLP-${String(maks + 1).padStart(2, "0")}`;
-  const [row] = await db.insert(kelompokArmada).values({ kode, ...input }).returning();
-  return row;
+  return db.transaction(async (tx) => {
+    await tx.execute(sql`select pg_advisory_xact_lock(hashtext('kode_kelompok_armada'))`);
+    const [{ maks }] = await tx
+      .select({ maks: sql<number>`coalesce(max(substring(${kelompokArmada.kode} from 'KLP-(\\d+)')::int), 0)::int` })
+      .from(kelompokArmada);
+    const kode = `KLP-${String(maks + 1).padStart(2, "0")}`;
+    const [row] = await tx.insert(kelompokArmada).values({ kode, ...input }).returning();
+    return row;
+  });
 }
 
 export async function ubahKelompok(id: number, input: Input) {
