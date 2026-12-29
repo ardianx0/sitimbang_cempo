@@ -1,5 +1,5 @@
 import {
-  pgTable,
+  pgTable, bigserial, jsonb, unique,
   serial,
   text,
   integer,
@@ -240,4 +240,24 @@ export const artikel = pgTable("sitimbang_artikel", {
   isi: text("isi").notNull(),
   terbitPada: timestamp("terbit_pada", { withTimezone: true }),
   diperbarui: timestamp("diperbarui", { withTimezone: true }).notNull().defaultNow(),
+});
+
+// Data perubahan untuk loket. Trigger PostgreSQL didefinisikan di migrasi 0005.
+export const desktopReceipt = pgTable("desktop_receipt", {
+  id: uuid("id").primaryKey(),
+  operatorId: uuid("operator_id").notNull(),
+  device: uuid("device").notNull(),
+  receivedAt: timestamp("received_at", { withTimezone: true }).notNull().defaultNow(),
+});
+export const desktopFeed = pgTable("desktop_feed", {
+  rev: bigserial("rev", { mode: "number" }).primaryKey(),
+  sumber: text("sumber").notNull(),
+  kunci: text("kunci").notNull(),
+  isi: jsonb("isi"),
+}, t => [unique("desktop_feed_sumber_kunci_key").on(t.sumber, t.kunci)]);
+export const desktopDevice = pgTable("desktop_device", {
+  id: uuid("id").primaryKey(),
+  operatorId: uuid("operator_id").notNull(),
+  lastSeen: timestamp("last_seen", {withTimezone:true}).notNull().defaultNow(),
+  aktif: boolean("aktif").notNull().default(true),
 });
