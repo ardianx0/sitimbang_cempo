@@ -5,7 +5,38 @@ Mencatat **berat netto** tiap ritase kendaraan pengangkut sampah, mengelola mast
 
 **Stack:** Next.js 16 (App Router) · React 19 · TypeScript · Tailwind CSS 4 · PostgreSQL (Neon) + Drizzle ORM · Zod · jose + bcryptjs · ExcelJS · Vitest · Playwright.
 
-## Fitur (9 halaman)
+## Unduh SiTimbang Desktop untuk Windows
+
+**[Unduh installer Windows x64 (.exe, 125 MB)](https://github.com/ardianx0/sitimbang_cempo/releases/download/desktop-v0.1.0/SiTimbang-Setup-0.1.0-x64.exe)** · [Halaman rilis](https://github.com/ardianx0/sitimbang_cempo/releases/tag/desktop-v0.1.0) · [Panduan lengkap](desktop/README.md)
+
+Versi **0.1.0** untuk uji coba loket. Installer belum ditandatangani secara digital. Aktivasi pertama memerlukan internet, API desktop yang sudah terpasang di server dan migrasi database `0005_desktop`. Admin dapat mengikuti [panduan persiapan server](desktop/README.md#sebelum-memasang-di-loket).
+
+### Cara instalasi
+
+1. Unduh `SiTimbang-Setup-0.1.0-x64.exe` di komputer Windows 64-bit. Periksa file dengan langkah verifikasi di bawah.
+2. Jalankan installer, pilih folder pemasangan dan ikuti petunjuk hingga selesai. Jika Windows memblokir installer, hubungi admin TI.
+3. Buka **SiTimbang** saat terhubung ke internet. Masuk dengan akun admin loket untuk mendaftarkan perangkat dan mengunduh data awal.
+4. Tekan **F8** untuk membuka **Pusat Sinkronisasi**. Periksa waktu sinkronisasi terakhir, lalu pilih folder cadangan pada media terpisah.
+5. Atur port timbangan di **Pengaturan Akun**. Tekan **F2** untuk membuka loket. Akses offline berlaku hingga tujuh hari sejak login online terakhir. Transaksi tertunda disinkronkan otomatis saat koneksi kembali dan akun masih aktif.
+
+<details>
+<summary>Verifikasi SHA-256 installer</summary>
+
+Buka PowerShell di folder unduhan dan jalankan perintah berikut.
+
+```powershell
+Get-FileHash -Algorithm SHA256 .\SiTimbang-Setup-0.1.0-x64.exe
+```
+
+Cocokkan hasilnya dengan [checksum rilis](https://github.com/ardianx0/sitimbang_cempo/releases/download/desktop-v0.1.0/SHA256SUMS.txt). Jika berbeda, jangan jalankan file.
+
+```text
+bd9fbb26fcf72e88424ddb0062f3350a1db082ae8bb228cbef3e7dcc989e28bd
+```
+
+</details>
+
+## Fitur website
 
 | Halaman | Rute |
 |---|---|
