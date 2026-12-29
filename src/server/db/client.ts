@@ -1,3 +1,4 @@
+import { AsyncLocalStorage } from "node:async_hooks";
 import { drizzle } from "drizzle-orm/node-postgres";
 import { Pool } from "pg";
 import * as schema from "./schema";
@@ -19,5 +20,18 @@ if (process.env.NODE_ENV !== "production") {
   g.__sitimbangNeon = { url, pool: dbPool };
 }
 
-export const db = drizzle(dbPool, { schema });
-export type DB = typeof db;
+const poolDb = drizzle(dbPool, { schema });
+export type DB = typeof poolDb;
+
+// Satu transaksi untuk tanda terima dan seluruh operasi layanan saat sinkronisasi.
+const scope = new AsyncLocalStorage<DB>();
+export const db = new Proxy(poolDb, {
+  get(target, key) {
+    const source = scope.getStore() ?? target;
+    const value = Reflect.get(source, key);
+    return typeof value === "function" ? value.bind(source) : value;
+  },
+});
+export function atomic<T>(fn: () => Promise<T>) {
+  return poolDb.transaction(tx => scope.run(tx as unknown as DB, fn));
+}

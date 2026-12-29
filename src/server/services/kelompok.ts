@@ -39,14 +39,14 @@ export async function listKelompok(tanggalAcuan = hariIniWIB()) {
   };
 }
 
-export async function buatKelompok(input: Input) {
+export async function buatKelompok(input: Input, id?: number) {
   return db.transaction(async (tx) => {
     await tx.execute(sql`select pg_advisory_xact_lock(hashtext('kode_kelompok_armada'))`);
     const [{ maks }] = await tx
       .select({ maks: sql<number>`coalesce(max(substring(${kelompokArmada.kode} from 'KLP-(\\d+)')::int), 0)::int` })
       .from(kelompokArmada);
     const kode = `KLP-${String(maks + 1).padStart(2, "0")}`;
-    const [row] = await tx.insert(kelompokArmada).values({ kode, ...input }).returning();
+    const [row] = await tx.insert(kelompokArmada).values({ kode, ...input, id }).returning();
     return row;
   });
 }

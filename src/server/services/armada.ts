@@ -153,12 +153,12 @@ async function pastikanReferensi(input: ArmadaInput) {
   }
 }
 
-export async function buatArmada(input: ArmadaInput) {
+export async function buatArmada(input: ArmadaInput, id?: string) {
   await pastikanReferensi(input);
   const row = await db.transaction(async (tx) => {
     const urutan = await urutanBerikut(tx, input.kelompokId, input.kecamatanId);
     const [baru] = await tx.insert(armada)
-      .values({ ...input, urutan, noPolNorm: normalizeNoPol(input.noPol) })
+      .values({ ...input, id, urutan, noPolNorm: normalizeNoPol(input.noPol) })
       .returning({ id: armada.id });
     return baru;
   });

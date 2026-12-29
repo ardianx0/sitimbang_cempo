@@ -37,7 +37,7 @@ export function daftarTujuan(semua = false) {
     .orderBy(tujuanSampah.urutan);
 }
 
-export async function kelolaTujuan(input: z.infer<typeof perubahanTujuan>) {
+export async function kelolaTujuan(input: z.infer<typeof perubahanTujuan>, id?: string) {
   return db.transaction(async (tx) => {
     const t = tujuanSampah;
     // Cegah dua admin menonaktifkan dua tujuan terakhir bersamaan.
@@ -76,7 +76,7 @@ export async function kelolaTujuan(input: z.infer<typeof perubahanTujuan>) {
     if (input.aksi === "tambah") {
       const [row] = await tx
         .insert(t)
-        .values({ ...data, kode: crypto.randomUUID() })
+        .values({ ...data, kode: id ?? crypto.randomUUID() })
         .returning();
       return row;
     }

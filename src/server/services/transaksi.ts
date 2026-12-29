@@ -59,10 +59,10 @@ export type BuatInput = {
  * Netto = berat kotor (bruto, mentah dari timbangan) − berat kosong (tara) dari data kendaraan.
  * Tanpa berat kosong → error TARA_KOSONG (409); klien meminta operator mengisinya lalu mengirim ulang.
  */
-export async function buatTransaksi(input: BuatInput, user: Pengguna) {
+export async function buatTransaksi(input: BuatInput, user: Pengguna, lokal?: {id:string; waktu:Date; tiket:string}) {
   const a = await getArmada(input.armadaId);
-  const tanggal = tanggalWIB(new Date());
-  const waktuPerangkat = new Date();
+  const waktuPerangkat = lokal?.waktu ?? new Date();
+  const tanggal = tanggalWIB(waktuPerangkat);
 
   if (input.sumber === "MANUAL" && (input.keterangan ?? "").trim().length < 3) {
     throw new AppError("VALIDASI", "Keterangan input manual wajib diisi.", 400, { field: "keterangan" });
@@ -95,13 +95,14 @@ export async function buatTransaksi(input: BuatInput, user: Pengguna) {
     // Serialisasi penomoran ritase per (armada, tanggal) → ritase_ke tidak ganda pada permintaan paralel.
     await tx.execute(sql`select pg_advisory_xact_lock(hashtextextended(${input.armadaId + "|" + tanggal}, 0))`);
     const ritaseKe = await ritaseBerikut(input.armadaId, tanggal, tx);
-    const nomor = await ambilNomorBerikut(tx, tanggal);
+    const nomor = lokal ? {noTiket: lokal.tiket, auditId: "AUD-"+lokal.id} : await ambilNomorBerikut(tx, tanggal);
     if (a.beratKosongKg === null && input.simpanBeratKosong !== false) {
       await ubahBeratKosong(a.id, tara, tx);
     }
     const [row] = await tx
       .insert(transaksiTimbang)
       .values({
+        id: lokal?.id,
         noTiket: nomor.noTiket,
         auditId: nomor.auditId,
         tanggal,
@@ -175,7 +176,7 @@ export async function listTransaksi(f: TransaksiQuery) {
     .select({ t: transaksiTimbang, terkoreksi: adaKoreksi })
     .from(transaksiTimbang)
     .where(where)
-    .orderBy(desc(transaksiTimbang.tanggal), desc(transaksiTimbang.noTiket))
+    .orderBy(desc(transaksiTimbang.tanggal), desc(sql`coalesce(${transaksiTimbang.waktuPerangkat}, ${transaksiTimbang.waktuServer})`), desc(transaksiTimbang.noTiket))
     .limit(f.perPage)
     .offset((f.page - 1) * f.perPage);
   return {
@@ -192,7 +193,7 @@ export async function semuaTransaksiUntukExport(f: Partial<TransaksiQuery>) {
     .select({ t: transaksiTimbang, terkoreksi: adaKoreksi })
     .from(transaksiTimbang)
     .where(kondisi(f))
-    .orderBy(desc(transaksiTimbang.tanggal), desc(transaksiTimbang.noTiket))
+    .orderBy(desc(transaksiTimbang.tanggal), desc(sql`coalesce(${transaksiTimbang.waktuPerangkat}, ${transaksiTimbang.waktuServer})`), desc(transaksiTimbang.noTiket))
     .limit(50_000);
   return rows.map((r) => ({ ...r.t, terkoreksi: r.terkoreksi, statusAudit: statusAudit(r.terkoreksi) }));
 }
@@ -222,7 +223,8 @@ export async function getDetail(id: string) {
 export async function koreksiNetto(
   id: string,
   input: { beratBaruKg: number; alasan: string; konfirmasiPeringatan?: boolean },
-  user: Pengguna
+  user: Pengguna,
+  lokal?: {id:string; waktu:Date}
 ) {
   await db.transaction(async (tx) => {
     const [t] = await tx.select().from(transaksiTimbang).where(eq(transaksiTimbang.id, id)).for("update");
@@ -233,6 +235,7 @@ export async function koreksiNetto(
     if (!v.ok) throw new AppError("VALIDASI", v.error, 400, { field: "beratBaruKg" });
     if (v.peringatan && !input.konfirmasiPeringatan) throw new AppError("NETTO_TIDAK_WAJAR", v.peringatan, 409, { peringatan: v.peringatan });
     await tx.insert(koreksiTransaksi).values({
+      id: lokal?.id, waktu: lokal?.waktu,
       transaksiId: id,
       beratLamaKg: t.beratNettoKg,
       beratBaruKg: input.beratBaruKg,
