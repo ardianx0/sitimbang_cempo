@@ -44,3 +44,8 @@ next-env.d.ts
 # playwright
 /test-results/
 /playwright-report/
+
+/desktop/node_modules/
+/desktop/dist/
+/desktop/release/
+*.sqlite*

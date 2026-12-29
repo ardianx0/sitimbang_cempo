@@ -6,8 +6,11 @@ const eslintConfig = defineConfig([
   ...nextVitals,
   ...nextTs,
   // Override default ignores of eslint-config-next.
+  { files: ["desktop/**/*.cjs"], rules: { "@typescript-eslint/no-require-imports": "off" } },
+  { files: ["desktop/ui/**/*.jsx"], rules: { "@next/next/no-img-element": "off" } },
   globalIgnores([
     // Default ignores of eslint-config-next:
+    "desktop/dist/**", "desktop/release/**",
     ".next/**",
     "out/**",
     "build/**",

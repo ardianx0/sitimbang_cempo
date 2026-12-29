@@ -1,0 +1,48 @@
+{
+  "name": "sitimbang-desktop",
+  "productName": "SiTimbang",
+  "private": true,
+  "version": "0.1.0",
+  "description": "Loket SiTimbang Putri Cempo",
+  "author": "SiTimbang",
+  "main": "dist/main.cjs",
+  "scripts": {
+    "build": "node build.mjs",
+    "start": "npm run build && node start.mjs",
+    "test": "npm run build && node --test test/*.test.cjs",
+    "win": "npm run build && electron-builder --win nsis --x64",
+    "test:power": "npm run build && node test/power.mjs"
+  },
+  "dependencies": {
+    "@electric-sql/pglite": "0.6.4",
+    "electron-updater": "6.8.11"
+  },
+  "devDependencies": {
+    "electron": "45.8.2",
+    "electron-builder": "26.18.0",
+    "esbuild": "^0.27.0"
+  },
+  "build": {
+    "appId": "id.site.tpaputricempo.sitimbang",
+    "files": [
+      "dist/**/*",
+      "!dist/store.cjs"
+    ],
+    "directories": {
+      "output": "release"
+    },
+    "win": {
+      "target": "nsis",
+      "icon": "icon.png"
+    },
+    "nsis": {
+      "oneClick": false,
+      "allowToChangeInstallationDirectory": true,
+      "deleteAppDataOnUninstall": false
+    },
+    "asarUnpack": [
+      "node_modules/@electric-sql/pglite/dist/**/*.wasm",
+      "node_modules/@electric-sql/pglite/dist/**/*.data"
+    ]
+  }
+}

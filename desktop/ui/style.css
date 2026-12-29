@@ -1,0 +1,115 @@
+.signin {
+  display: grid;
+  place-items: center;
+  min-height: 100vh;
+  background: linear-gradient(128deg, #123e33, #1a604f 52%, #e4f0ed 52%);
+  padding: 36px;
+}
+.signin form {
+  background: white;
+  border-radius: 20px;
+  box-shadow: 0 24px 90px #062a2733;
+  width: 430px;
+  padding: 42px;
+}
+.signin label {
+  display: block;
+  font-weight: 600;
+  font-size: 14px;
+  margin: 18px 0;
+}
+.signin input {
+  margin-top: 6px;
+  font-weight: 400;
+  width: 100%;
+  border-radius: 8px;
+  border: 1px solid #bccbc8;
+  padding: 12px;
+}
+.signin p,
+.sync p {
+  font-size: 14px;
+  line-height: 1.6;
+  margin: 8px 0 14px;
+}
+.signin h1,
+.sync h1 {
+  color: #163b33;
+  font-weight: 700;
+  font-size: 27px;
+  margin-top: 16px;
+}
+.action,
+.pill {
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+  border-radius: 8px;
+  padding: 10px 16px;
+  background: #12634e;
+  color: white;
+}
+.action:disabled {
+  opacity: 0.55;
+  cursor: wait;
+}
+.pill {
+  background: #e2f4ec;
+  color: #0b604b;
+  padding: 8px 12px;
+}
+.warn {
+  background: #fff3d9;
+  color: #804c00;
+}
+.sync section {
+  padding: 22px;
+  margin: 18px 0;
+  background: #fff;
+  border: 1px solid #d7e1e2;
+  border-radius: 12px;
+}
+.sync h2 {
+  font-size: 17px;
+  font-weight: 600;
+}
+.sync button {
+  margin: 4px 10px 4px 0;
+}
+.sync pre {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  font-size: 13px;
+  background: #f1f5f9;
+  padding: 16px;
+  margin: 10px 0;
+}
+@media print {
+  @page {
+    margin: 3mm;
+  }
+  body:has(.thermal-ticket) main {
+    padding: 0 !important;
+    display: block !important;
+  }
+  body:has(.thermal-ticket) main > :not(.thermal-ticket) {
+    display: none !important;
+  }
+  main > .thermal-ticket {
+    display: block !important;
+    color: black;
+    font: 10pt/1.5 monospace;
+    width: min(70mm, 100%);
+    overflow-wrap: anywhere;
+    break-inside: avoid;
+  }
+  .thermal-ticket hr {
+    margin: 2mm 0;
+    border-top: 1px dashed black;
+  }
+  .thermal-ticket h2,
+  .thermal-ticket strong {
+    font-size: 13pt;
+    font-weight: bold;
+  }
+}
