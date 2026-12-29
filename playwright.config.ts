@@ -2,6 +2,8 @@ import { defineConfig } from "@playwright/test";
 
 /** E2E butuh aplikasi sudah di-build (`npm run build`) dan TEST_DATABASE_URL (database yang boleh diubah). */
 const port = 3101;
+const database = process.env.TEST_DATABASE_URL;
+if (!database) throw new Error("Siapkan TEST_DATABASE_URL khusus pengujian sebelum menjalankan E2E.");
 export default defineConfig({
   testDir: "tests/e2e",
   timeout: 60_000,
@@ -12,10 +14,10 @@ export default defineConfig({
   webServer: {
     command: `npx next start -p ${port}`,
     url: `http://localhost:${port}/login`,
-    reuseExistingServer: true,
+    reuseExistingServer: false,
     timeout: 60_000,
     env: {
-      DATABASE_URL: process.env.TEST_DATABASE_URL ?? process.env.DATABASE_URL ?? "",
+      DATABASE_URL: database,
       AUTH_SECRET: process.env.AUTH_SECRET ?? "tes-secret-tes-secret-tes-secret-123456",
     },
   },

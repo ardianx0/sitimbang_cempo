@@ -3,7 +3,7 @@ import { Client } from "pg";
 
 const USER = process.env.E2E_USER ?? "admin.tes";
 const PASS = process.env.E2E_PASS ?? "Sandi-Tes-123";
-const DB = process.env.TEST_DATABASE_URL ?? process.env.DATABASE_URL ?? "";
+const DB = process.env.TEST_DATABASE_URL!;
 
 async function platUnik(tanpaTara = false): Promise<string> {
   const c = new Client({ connectionString: DB });
