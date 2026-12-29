@@ -181,6 +181,19 @@ export default function LoketPage() {
     }
   }
 
+  // Draf hanya tersedia melalui jembatan desktop. Berat lama tidak boleh dipakai otomatis.
+  type Draf = { plat: string; bruto: number | null; tujuan: string | null };
+  const [draf, setDraf] = useState<Draf | null | undefined>();
+  useEffect(() => {
+    if (process.env.SITIMBANG_DESKTOP !== "true") return;
+    const bridge = (window as Window & { loket?: { command(name: string): Promise<Draf | null> } }).loket;
+    void bridge?.command("draft").then(setDraf);
+  }, []);
+  useEffect(() => {
+    if (draf !== null || menyimpan) return;
+    window.dispatchEvent(new CustomEvent("loket-draft", { detail: plat ? { plat, bruto, tujuan } : null }));
+  }, [draf, plat, bruto, tujuan, menyimpan]);
+
   function ketik(nomor: string) {
     bersihkan();
     setPlat(nomor);
@@ -199,6 +212,7 @@ export default function LoketPage() {
       const t = await apiFetch<Hasil>("/api/transaksi", {
         method: "POST",
         json: {
+          ...(process.env.SITIMBANG_DESKTOP === "true" ? { tinjauan: { plat: armada.noPol, tara: armada.beratKosongKg } } : {}),
           armadaId: armada.id, tujuan, sumber: otomatis ? "TIMBANGAN" : "MANUAL", beratKotorKg: bruto,
           ...(otomatis ? {} : { keterangan }),
           ...(opsi.taraBaru ? { beratKosongKg: opsi.taraBaru, simpanBeratKosong: simpanTara } : {}),
@@ -411,6 +425,14 @@ export default function LoketPage() {
       </section>
 
       {/* Popup: berat kosong belum terdata */}
+      {draf && <Modal buka onTutup={() => setDraf(null)} judul="Penimbangan belum selesai">
+        <p className="mb-4">{draf.plat} · {draf.bruto === null ? "Belum ditimbang" : formatBerat(draf.bruto)} · {draf.tujuan ?? "Belum memilih tujuan"}</p>
+        <p>Periksa kembali kendaraan, berat dan tujuan sebelum menyimpan tiket.</p>
+        <div className="mt-5 flex justify-end gap-3">
+          <Button variant="secondary" onClick={() => setDraf(null)}>Abaikan</Button>
+          <Button onClick={() => { ketik(draf.plat); setDraf(null); }}>Lanjutkan penimbangan</Button>
+        </div>
+      </Modal>}
       <Modal buka={taraModal} onTutup={batalTara} judul="Berat kosong belum terdata" deskripsi="Berat netto dihitung dari berat kotor dikurangi berat kosong kendaraan." lebar="max-w-md">
         <div className="flex flex-col gap-4">
           <Alert nada="warning">Kendaraan <b className="font-mono">{armada?.noPol ?? "tanpa plat"}</b> belum memiliki data berat kosong. Masukkan berat kosong (kg) untuk melanjutkan.</Alert>

@@ -7,7 +7,7 @@ import { Icon } from "./Icon";
 import { apiFetch } from "@/lib/api";
 import { formatWaktuWIB } from "@/lib/format";
 
-const NAV = [
+const WEB_NAV = [
   { grup: "Dashboard", item: [{ href: "/dashboard", label: "Dashboard Overview", ikon: "dashboard" }] },
   {
     grup: "Operasional",
@@ -45,7 +45,10 @@ function Jam() {
   );
 }
 
-export function AppShell({ children }: { children: ReactNode }) {
+export function AppShell({ children, desktop }: { children: ReactNode; desktop?: ReactNode }) {
+  const NAV = desktop ? WEB_NAV.map(group => group.grup === "Konten Publik"
+    ? { grup: "Perangkat", item: [{href:"/sinkronisasi",label:"Pusat Sinkronisasi",ikon:"cloud_sync"}] }
+    : group) : WEB_NAV;
   const path = usePathname();
   const router = useRouter();
   const [buka, setBuka] = useState(false);
@@ -115,6 +118,7 @@ export function AppShell({ children }: { children: ReactNode }) {
             </nav>
           </div>
           <div className="flex items-center gap-3 flex-wrap">
+            {desktop}
             <Jam />
             <button type="button" onClick={keluar} aria-label="Keluar dari sistem" title="Keluar" className="inline-flex items-center gap-1.5 px-3 py-2 rounded border border-light-outline-variant bg-light-surface text-error hover:bg-error-container">
               <Icon name="logout" />

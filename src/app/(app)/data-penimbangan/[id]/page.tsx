@@ -55,6 +55,24 @@ export default function DetailPage({ params }: { params: Promise<{ id: string }>
 
   return (
     <>
+      {process.env.SITIMBANG_DESKTOP === "true" && (
+        <section className="thermal-ticket hidden">
+          <h2>TPA PUTRI CEMPO</h2>
+          <p>DLH Kota Surakarta · Tiket timbang</p>
+          <p>{t.noTiket}</p>
+          <hr />
+          <p>{t.waktuPerangkat ? formatWaktuWIB(t.waktuPerangkat) : formatTanggalStr(t.tanggal)}</p>
+          <p>Kendaraan {t.noPol ?? "Tanpa plat"}</p>
+          <p>{t.kelompokNama} · {namaTujuan(t.tujuanNama)}</p>
+          <hr />
+          <p>Bruto {t.beratBrutoKg === null ? "—" : formatBerat(t.beratBrutoKg)}</p>
+          <p>Tara {t.beratKosongRefKg === null ? "—" : formatBerat(t.beratKosongRefKg)}</p>
+          <strong>Netto {formatBerat(t.beratNettoKg)}</strong>
+          {t.terkoreksi && <p>Netto terkoreksi</p>}
+          <hr />
+          <p>Operator {t.operatorNama} · {t.sumber}</p>
+        </section>
+      )}
       <PageHeader
         judul={`Tiket ${t.noTiket}`}
         deskripsi={`${formatTanggalStr(t.tanggal)} · Ritase ke-${t.ritaseKe}`}

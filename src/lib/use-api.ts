@@ -29,7 +29,11 @@ export function useApi<T>(url: string | null) {
     // Memuat data dari API (sistem eksternal) saat URL berubah — pola fetch-on-mount yang disengaja.
     // eslint-disable-next-line react-hooks/set-state-in-effect
     void muat();
-  }, [muat]);
+    if (process.env.SITIMBANG_DESKTOP !== "true") return;
+    const refresh = () => { if (url !== "/api/akun") void muat(); };
+    window.addEventListener("loket-synced", refresh);
+    return () => window.removeEventListener("loket-synced", refresh);
+  }, [muat, url]);
 
   return { data, error, loading, reload: muat };
 }

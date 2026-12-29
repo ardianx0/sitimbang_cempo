@@ -12,8 +12,8 @@ type SerialPortLike = {
 type SerialLike = {
   requestPort(): Promise<SerialPortLike>;
   getPorts(): Promise<SerialPortLike[]>;
-  addEventListener(t: "disconnect", cb: () => void): void;
-  removeEventListener(t: "disconnect", cb: () => void): void;
+  addEventListener(t: "connect" | "disconnect", cb: () => void): void;
+  removeEventListener(t: "connect" | "disconnect", cb: () => void): void;
 };
 
 export type StatusKoneksi = "tidak_didukung" | "terputus" | "menghubungkan" | "terhubung" | "galat";
@@ -166,7 +166,16 @@ export function TimbanganProvider({ children }: { children: ReactNode }) {
     if (p.autoConnect) { void hubungkan(false); }
     const saatLepas = () => { setStatus("terputus"); setGalat("Perangkat serial dilepas."); };
     s?.addEventListener("disconnect", saatLepas);
-    return () => { s?.removeEventListener("disconnect", saatLepas); hentikanSim(); };
+    const sambungUlang = () => {
+      if (pengRef.current.autoConnect && pengRef.current.mode === "serial") void hubungkan(false);
+    };
+    if (process.env.SITIMBANG_DESKTOP === "true") s?.addEventListener("connect", sambungUlang);
+    return () => {
+      s?.removeEventListener("disconnect", saatLepas);
+      s?.removeEventListener("connect", sambungUlang);
+      hentikanSim();
+      if (process.env.SITIMBANG_DESKTOP === "true") void putuskan();
+    };
     // eslint-disable-next-line react-hooks/exhaustive-deps -- hanya saat mount
   }, []);
 
