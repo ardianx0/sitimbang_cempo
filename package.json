@@ -15,7 +15,13 @@
     "typecheck": "tsc --noEmit",
     "db:seed:demo": "tsx scripts/seed-demo.ts",
     "test": "vitest run",
-    "test:e2e": "playwright test"
+    "test:e2e": "playwright test",
+    "gsc:login": "node scripts/gsc.mjs login",
+    "gsc:overview": "node scripts/gsc.mjs overview",
+    "gsc:keywords": "node scripts/gsc.mjs keywords",
+    "gsc:pages": "node scripts/gsc.mjs pages",
+    "gsc:sitemap": "node scripts/gsc.mjs sitemap",
+    "gsc:inspect": "node scripts/gsc.mjs inspect"
   },
   "dependencies": {
     "@fontsource-variable/inter": "^5.3.1",

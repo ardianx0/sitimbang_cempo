@@ -141,3 +141,21 @@ Jika Neon tidak tersedia, foto dan logo memakai salinan lokal di `public/`. PDF 
 ## Publikasi Putri Cempo
 
 Jalankan `npm run db:migrate` dengan koneksi Neon yang dikonfigurasi untuk membuat tabel `sitimbang_artikel`. Admin aktif dapat membuka `/kelola-publikasi` untuk membuat, mengedit, menerbitkan, menarik, atau menghapus artikel. Pilih status Draf untuk menyembunyikan artikel dari daftar dan halaman detail publik. Daftar di `/publikasi` diurutkan berdasarkan tanggal terbit terbaru.
+
+## Google Search Console
+
+Integrasi ini berjalan di komputer pengelola dan hanya meminta izin baca. Gunakan akun Google yang memiliki akses ke properti domain `tpaputricempo.site` atau awalan URL `https://www.tpaputricempo.site/`.
+
+1. Aktifkan Search Console API pada proyek Google Cloud dan buat klien OAuth bertipe **Desktop app**.
+2. Simpan JSON klien di `.credentials/google-search-console.json`. Simpan folder ini di komputer lokal, di luar Git dan paket distribusi.
+3. Jalankan `npm run gsc:login` dan setujui akses melalui browser di komputer yang sama. Setelah berhasil, token untuk memperbarui akses disimpan di `.credentials/gsc-token.json`. Ulangi login jika akses kedaluwarsa atau dicabut.
+
+| Perintah | Hasil |
+| --- | --- |
+| `npm run gsc:overview` | Klik, tayangan, CTR dan posisi rata-rata di Google Web selama 28 hari hingga tiga hari lalu |
+| `npm run gsc:keywords` | Hingga 20 kueri dengan klik terbanyak pada periode yang sama |
+| `npm run gsc:pages` | Hingga 20 URL dengan klik terbanyak pada periode yang sama |
+| `npm run gsc:sitemap` | Status sitemap yang terdaftar untuk properti terpilih |
+| `npm run gsc:inspect -- /publikasi/1` | Status indeks URL menurut Google, termasuk waktu perayapan terakhir bila tersedia |
+
+Laporan pencarian menggunakan tanggal zona waktu Pasifik. Inspeksi membaca indeks Google dan tidak mengirim permintaan pengindeksan.
