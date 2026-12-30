@@ -5,7 +5,7 @@ import { dokumenPublik } from "@/lib/dokumen-publik";
 import { LampiranArtikel } from "@/components/LampiranArtikel";
 import Link from "next/link";
 import type { artikel } from "@/server/db/schema";
-import { kelola } from "./actions";
+import { bacaUntukEdit, kelola } from "./actions";
 
 type Artikel = typeof artikel.$inferSelect;
 const tombol =
@@ -43,12 +43,15 @@ function PilihLampiran({ awal }: { awal: string | null }) {
   );
 }
 
-export function Editor({ daftar }: { daftar: Artikel[] }) {
+export function Editor({ daftar }: { daftar: Omit<Artikel, "isi">[] }) {
   const [edit, buka] = useState<Artikel | "baru" | null>(null);
   const [pesan, beriPesan] = useState("");
   const [sibuk, mulai] = useTransition();
   const [cari, setCari] = useState("");
   const [status, setStatus] = useState("");
+  const [batas, setBatas] = useState(10);
+  const [memuat, setMemuat] = useState<number | null>(null);
+  const kata = cari.trim().toLowerCase();
   const hasil = daftar.filter(
     (a) =>
       (!status || (a.terbitPada ? "terbit" : "draf") === status) &&
@@ -59,9 +62,25 @@ export function Editor({ daftar }: { daftar: Artikel[] }) {
       ]
         .join(" ")
         .toLowerCase()
-        .includes(cari.trim().toLowerCase()),
+        .includes(kata),
   );
   const item = edit === "baru" ? null : edit;
+
+  function mulaiEdit(id: number) {
+    beriPesan("");
+    setMemuat(id);
+    mulai(async () => {
+      try {
+        const data = await bacaUntukEdit(id);
+        if (data) buka(data);
+        else beriPesan("Artikel tidak tersedia. Muat ulang daftar.");
+      } catch {
+        beriPesan("Gagal memuat artikel. Silakan coba lagi.");
+      } finally {
+        setMemuat(null);
+      }
+    });
+  }
 
   function kirim(id: number | null, form: FormData) {
     beriPesan("");
@@ -91,6 +110,7 @@ export function Editor({ daftar }: { daftar: Artikel[] }) {
         </h1>
         <Link
           className="text-light-secondary underline"
+          prefetch={false}
           target="_blank"
           href="/publikasi"
         >
@@ -192,14 +212,20 @@ export function Editor({ daftar }: { daftar: Artikel[] }) {
               aria-label="Cari artikel"
               placeholder="Cari judul, ringkasan, atau dokumen"
               value={cari}
-              onChange={(e) => setCari(e.target.value)}
+              onChange={(e) => {
+                setCari(e.target.value);
+                setBatas(10);
+              }}
               className="min-w-0 flex-1 basis-64 rounded-lg border border-slate-300 bg-white p-3 text-sm"
             />
             <select
               aria-label="Filter status"
               className="rounded-lg border border-slate-300 bg-white p-3 text-sm"
               value={status}
-              onChange={(e) => setStatus(e.target.value)}
+              onChange={(e) => {
+                setStatus(e.target.value);
+                setBatas(10);
+              }}
             >
               <option value="">Semua status</option>
               <option value="draf">Draf</option>
@@ -214,7 +240,7 @@ export function Editor({ daftar }: { daftar: Artikel[] }) {
                 : "Belum ada artikel."}
             </p>
           )}
-          {hasil.map((a) => (
+          {hasil.slice(0, batas).map((a) => (
             <div
               key={a.id}
               className="flex flex-wrap gap-3 items-center rounded-xl border border-slate-200 bg-white p-5"
@@ -234,6 +260,7 @@ export function Editor({ daftar }: { daftar: Artikel[] }) {
                 {a.terbitPada && (
                   <Link
                     href={`/publikasi/${a.id}`}
+                    prefetch={false}
                     target="_blank"
                     className="block mt-2 text-sm text-light-secondary underline"
                   >
@@ -244,12 +271,9 @@ export function Editor({ daftar }: { daftar: Artikel[] }) {
               <button
                 className={tombol + " bg-pale-green"}
                 disabled={sibuk}
-                onClick={() => {
-                  buka(a);
-                  beriPesan("");
-                }}
+                onClick={() => mulaiEdit(a.id)}
               >
-                Edit
+                {memuat === a.id ? "Memuat…" : "Edit"}
               </button>
               <button
                 className={tombol + " text-red-700"}
@@ -265,6 +289,11 @@ export function Editor({ daftar }: { daftar: Artikel[] }) {
               </button>
             </div>
           ))}
+          {hasil.length > batas && (
+            <button className={tombol} onClick={() => setBatas(batas + 10)}>
+              Tampilkan lebih banyak
+            </button>
+          )}
         </>
       )}
     </section>

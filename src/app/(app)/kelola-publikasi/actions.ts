@@ -2,12 +2,26 @@
 
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
-import { wajibAdmin } from "./admin";
+import { eq } from "drizzle-orm";
+import { db } from "@/server/db/client";
+import { artikel, users } from "@/server/db/schema";
+import { filterAdminAktif, wajibAdmin } from "./admin";
 import {
   masukanArtikel,
   simpanArtikel,
   hapusArtikel,
 } from "@/server/services/publikasi";
+
+export async function bacaUntukEdit(id: number) {
+  const admin = await filterAdminAktif();
+  if (!z.int32().positive().safeParse(id).success) return null;
+  const [baris] = await db
+    .select({ item: artikel })
+    .from(users)
+    .innerJoin(artikel, eq(artikel.id, id))
+    .where(admin);
+  return baris?.item ?? null;
+}
 
 export async function kelola(id: number | null, form: FormData) {
   await wajibAdmin();
