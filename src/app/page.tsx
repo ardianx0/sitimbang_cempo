@@ -1,5 +1,6 @@
 import { KisahKawasan, KisahTimbang, MasukLayar, FotoPembuka } from "@/components/CeritaBeranda";
 import { PerjalananSampah } from "@/components/PerjalananSampah";
+import { daftarTerbit } from "@/server/services/publikasi";
 import { daftarPin } from "@/server/services/pin";
 import kawasan from "../../public/putri-cempo/kawasan.jpg";
 import Image from "next/image";
@@ -37,7 +38,10 @@ function Gelombang({ atas = false, putih = false }: { atas?: boolean; putih?: bo
 export const revalidate = 300;
 
 export default async function Beranda() {
-  const tahap = await daftarPin();
+  const [tahap, terbaru] = await Promise.all([
+    daftarPin(),
+    daftarTerbit().limit(3),
+  ]);
   return (
     <div className="min-h-screen bg-light-background text-light-on-surface">
       <HeaderPublik />
@@ -145,6 +149,22 @@ export default async function Beranda() {
           </div>
         </section>
 
+        {terbaru.length > 0 && (
+          <section className="max-w-6xl mx-auto px-4 sm:px-6 py-10">
+            <div className="flex flex-wrap items-center justify-between gap-3 mb-5">
+              <h2 className="font-headline text-headline-md">Publikasi terbaru</h2>
+              <Link href="/publikasi" prefetch={false} className="font-semibold text-light-secondary hover:underline">Semua publikasi →</Link>
+            </div>
+            <ul className="divide-y divide-light-outline-variant border-y border-light-outline-variant">
+              {terbaru.map((a) => (
+                <li key={a.id} className="py-5">
+                  <Link href={`/publikasi/${a.id}`} prefetch={false} className="font-title text-title-md text-deep-forest hover:underline wrap-anywhere">{a.judul}</Link>
+                  <p className="text-sm mt-2 text-light-on-surface-variant wrap-anywhere">{a.ringkasan}</p>
+                </li>
+              ))}
+            </ul>
+          </section>
+        )}
         <section className="px-4 sm:px-6 py-12">
           <MasukLayar className="max-w-6xl mx-auto rounded-2xl bg-deep-forest text-pure-white p-8 sm:p-10 flex flex-col sm:flex-row sm:items-center justify-between gap-6">
             <div><h2 className="font-headline text-headline-md">Petugas TPA Putri Cempo?</h2><p className="font-body text-body-md text-pure-white/85 mt-1">Masuk dengan akun yang diberikan administrator untuk memulai penimbangan.</p></div>

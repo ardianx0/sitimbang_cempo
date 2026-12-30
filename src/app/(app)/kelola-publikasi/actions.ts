@@ -41,6 +41,7 @@ export async function kelola(id: number | null, form: FormData) {
   } catch {
     return "Perubahan belum tersimpan. Silakan coba lagi.";
   }
+  revalidatePath("/");
   revalidatePath("/kelola-publikasi");
   revalidatePath("/publikasi", "layout");
   revalidatePath("/sitemap.xml");
