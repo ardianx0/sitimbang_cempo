@@ -1,3 +1,5 @@
+import { SITE } from "@/lib/site";
+import { DataTerstruktur } from "@/components/DataTerstruktur";
 import Link from "next/link";
 import { Icon } from "@/components/Icon";
 import { daftarTerbit } from "@/server/services/publikasi";
@@ -13,6 +15,24 @@ export default async function Publikasi() {
   const daftar = await daftarTerbit();
   return (
     <>
+      <DataTerstruktur
+        data={{
+          "@type": "CollectionPage",
+          name: metadata.title,
+          description: metadata.description,
+          url: SITE.url + "/publikasi",
+          inLanguage: "id-ID",
+          mainEntity: {
+            "@type": "ItemList",
+            itemListElement: daftar.map((a, i) => ({
+              "@type": "ListItem",
+              position: i + 1,
+              name: a.judul,
+              url: SITE.url + "/publikasi/" + a.id,
+            })),
+          },
+        }}
+      />
       <div className="bg-gradient-to-br from-deep-forest to-light-secondary text-white">
         <div className="max-w-6xl mx-auto px-5 sm:px-6 py-14">
           <p className="text-xs uppercase tracking-widest font-semibold text-light-green">
@@ -40,10 +60,14 @@ export default async function Publikasi() {
         {daftar.map((a) => (
           <Link
             key={a.id}
+            prefetch={false}
             href={`/publikasi/${a.id}`}
             className="group flex flex-col gap-3 bg-white rounded-2xl p-6 border border-light-outline-variant hover:shadow-md"
           >
-            <time className="text-sm text-light-on-surface-variant">
+            <time
+              dateTime={a.terbitPada?.toISOString()}
+              className="text-sm text-light-on-surface-variant"
+            >
               {a.terbitPada?.toLocaleDateString("id-ID", {
                 dateStyle: "long",
                 timeZone: "Asia/Jakarta",

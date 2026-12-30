@@ -1,4 +1,6 @@
 import { LampiranArtikel } from "@/components/LampiranArtikel";
+import { SITE } from "@/lib/site";
+import { DataTerstruktur } from "@/components/DataTerstruktur";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { cache } from "react";
@@ -25,6 +27,14 @@ export async function generateMetadata({ params }: Props) {
   return {
     title: a.judul + " | TPA Putri Cempo",
     description: a.ringkasan,
+    openGraph: {
+      type: "article",
+      title: a.judul,
+      description: a.ringkasan,
+      url: `/publikasi/${a.id}`,
+      publishedTime: a.terbitPada?.toISOString(),
+      modifiedTime: a.diperbarui.toISOString(),
+    },
     alternates: { canonical: `/publikasi/${a.id}` },
   };
 }
@@ -33,6 +43,23 @@ export default async function Detail({ params }: Props) {
   const a = await baca((await params).id);
   return (
     <article className="max-w-3xl mx-auto px-5 py-12">
+      <DataTerstruktur
+        data={{
+          "@type": "Article",
+          headline: a.judul,
+          description: a.ringkasan,
+          mainEntityOfPage: SITE.url + "/publikasi/" + a.id,
+          inLanguage: "id-ID",
+          datePublished: a.terbitPada?.toISOString(),
+          dateModified: a.diperbarui.toISOString(),
+          author: { "@type": "Organization", name: SITE.nama, url: SITE.url },
+          publisher: {
+            "@type": "Organization",
+            name: SITE.nama,
+            url: SITE.url,
+          },
+        }}
+      />
       <Link href="/publikasi" className="text-light-secondary hover:underline">
         ← Semua publikasi
       </Link>
@@ -41,10 +68,12 @@ export default async function Detail({ params }: Props) {
       </h1>
       <p className="mt-4 text-sm text-light-on-surface-variant">
         TPA Putri Cempo ·{" "}
-        {a.terbitPada?.toLocaleDateString("id-ID", {
-          dateStyle: "long",
-          timeZone: "Asia/Jakarta",
-        })}
+        <time dateTime={a.terbitPada?.toISOString()}>
+          {a.terbitPada?.toLocaleDateString("id-ID", {
+            dateStyle: "long",
+            timeZone: "Asia/Jakarta",
+          })}
+        </time>
       </p>
       <p className="text-xl leading-relaxed mt-8">{a.ringkasan}</p>
       <div className="mt-6 border-t border-light-outline-variant pt-6 whitespace-pre-wrap leading-8">
